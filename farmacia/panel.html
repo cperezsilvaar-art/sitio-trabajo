@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · La farmacia que queremos</title>
+<style>
+:root{--navy:#191E62;--yellow:#FFC72C;--ink:#1b1f3b;--muted:#5d6385;--bg:#f3f5fb;--line:#e3e6f2;--bar:#3b8fd9;--bar2:#0f8a83}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:1.2rem} header p{margin:2px 0 0;opacity:.75;font-size:.85rem}
+.modo{background:rgba(255,255,255,.15);padding:4px 10px;border-radius:99px;font-size:.75rem;font-weight:700}
+.modo.demo{background:var(--yellow);color:var(--navy)}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+select,input,button{font:inherit}
+select,input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.primary{background:var(--yellow);border-color:var(--yellow)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 4px rgba(25,30,98,.06)}
+.kpi small{color:var(--muted);font-size:.78rem;display:block}
+.kpi b{font-size:1.7rem;color:var(--navy)}
+.card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px rgba(25,30,98,.06)}
+.card h2{margin:0 0 4px;font-size:1rem} .card .sub{margin:0 0 12px;color:var(--muted);font-size:.8rem}
+.winner{background:linear-gradient(135deg,var(--navy),#2c3390);color:#fff;display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:16px}
+.winner .crown{font-size:3.2rem}
+.winner .lbl{color:var(--yellow);font-weight:800;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}
+.winner .name{font-size:1.6rem;font-weight:900;margin:2px 0}
+.winner .meta{opacity:.85;font-size:.9rem}
+.winner .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:first-child td .pos{background:var(--yellow);color:var(--navy)}
+.pos{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eef0f8;font-size:.72rem;font-weight:800;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.barrow{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:.85rem;padding:2px 0}
+.barrow .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow .track{height:14px}
+.barrow .fill{height:14px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.barrow.t .fill{background:var(--bar2)}
+.barrow .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:2px;height:160px;border-bottom:1px solid #c9cde0;padding-top:10px}
+.cols .c{flex:1;background:var(--bar);border-radius:4px 4px 0 0;min-height:1px;position:relative}
+.cols .c:hover,.barrow:hover .fill{filter:brightness(.85)}
+.xlab{display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;margin-top:4px}
+.tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;padding:6px 9px;border-radius:6px;font-size:.78rem;z-index:9}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;font-size:.88rem}
+.hist ul{list-style:none;margin:0;padding:0}
+.hist .w{color:var(--muted);min-width:120px}
+.qrbox{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.qrbox img,.qrbox svg{width:160px;height:160px}
+.muted{color:var(--muted)} .small{font-size:.8rem}
+#login{max-width:380px;margin:60px auto}
+#login input{width:100%;margin:10px 0}
+.note{background:#fff8e1;border:1px solid #ffe08a;border-radius:10px;padding:10px 14px;font-size:.85rem;margin-bottom:16px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>📊 Panel · La farmacia que queremos</h1><p>Quién entra, quién juega y quién gana cada semana</p></div>
+  <span class="modo" id="modo"></span>
+</header>
+
+<div id="login" class="card" hidden>
+  <h2>Acceso al panel</h2>
+  <p class="sub">Ingresá la clave del panel (la que definiste en Apps Script).</p>
+  <input id="clave" type="password" placeholder="Clave">
+  <button class="btn primary" id="btn-clave">Entrar</button>
+  <p id="login-err" class="small" style="color:#d33b4b"></p>
+</div>
+
+<main id="main" hidden>
+  <div id="demo-note" class="note" hidden>
+    <b>Modo demo:</b> estás viendo jugadores de ejemplo + lo que se jugó en este navegador. Cuando conectes la planilla de Google (ver LEEME.md), acá aparecen los datos reales de todas las tiendas.
+  </div>
+
+  <div class="filters">
+    <label>Semana <select id="f-semana"></select></label>
+    <label>Tienda <select id="f-tienda"><option value="">Todas</option></select></label>
+    <button class="btn" id="btn-csv">⬇ Descargar CSV</button>
+    <button class="btn" id="btn-recargar">↻ Actualizar</button>
+  </div>
+
+  <div class="card winner" id="winner"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2>🏆 Ranking de la semana</h2>
+      <p class="sub">Puntaje semanal = suma del mejor resultado en cada misión (máx. 400). Empate: gana quien llegó primero.</p>
+      <table><thead><tr><th>#</th><th>Persona</th><th>Tienda</th><th class="num">Partidas</th><th class="num">Puntos</th></tr></thead><tbody id="t-rank"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>🚪 ¿Quién entra más?</h2>
+      <p class="sub">Ingresos al sitio por persona en la semana elegida</p>
+      <div class="bars" id="b-personas"></div>
+    </div>
+    <div class="card">
+      <h2>🏬 Ingresos por tienda</h2>
+      <p class="sub">Semana elegida</p>
+      <div class="bars" id="b-tiendas"></div>
+    </div>
+    <div class="card">
+      <h2>🎯 Misiones completadas</h2>
+      <p class="sub">Partidas terminadas por misión en la semana · puntaje promedio</p>
+      <div class="bars" id="b-misiones"></div>
+    </div>
+    <div class="card">
+      <h2>📅 Ingresos por día</h2>
+      <p class="sub">Últimos 28 días</p>
+      <div class="cols" id="c-dias"></div>
+      <div class="xlab" id="c-dias-x"></div>
+    </div>
+    <div class="card hist">
+      <h2>👑 Historial de ganadores</h2>
+      <p class="sub">Una persona por semana, para el reconocimiento</p>
+      <ul id="hist"></ul>
+    </div>
+    <div class="card">
+      <h2>🔳 QR por tienda</h2>
+      <p class="sub">Cada tienda pega su propio QR: así sabés desde qué trastienda escanean y la tienda queda precargada.</p>
+      <div class="qrbox">
+        <div>
+          <select id="qr-tienda"></select>
+          <p><button class="btn primary" id="btn-cartel">🖨 Imprimir cartel</button></p>
+          <p class="small muted" id="qr-url"></p>
+        </div>
+        <div id="qr-img"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="tip" id="tip" hidden></div>
+
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const T = window.FarmaTrack, CFG = window.FARMA_CONFIG;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const MIS = {m1:"1 · Conductas de servicio", m2:"2 · Estándar operacional", m3:"3 · Estándar comercial", m4:"4 · 5 pilares"};
+  let EV = [], modo = "demo";
+
+  async function load(){
+    const clave = sessionStorage.getItem("ftd_clave") || "";
+    if (CFG.ENDPOINT && !clave){ $("#login").hidden = false; return; }
+    try{
+      const r = await T.fetchEvents({accion:"todo", clave});
+      EV = r.eventos; modo = r.modo;
+    }catch(e){
+      sessionStorage.removeItem("ftd_clave");
+      $("#login").hidden = false; $("#login-err").textContent = "No se pudo entrar: " + e.message; return;
+    }
+    $("#login").hidden = true; $("#main").hidden = false;
+    $("#modo").textContent = modo === "demo" ? "MODO DEMO" : "DATOS EN VIVO";
+    $("#modo").className = "modo " + (modo === "demo" ? "demo" : "");
+    $("#demo-note").hidden = modo !== "demo";
+    buildFilters(); render();
+  }
+  $("#btn-clave").onclick = () => { sessionStorage.setItem("ftd_clave", $("#clave").value); $("#login-err").textContent=""; load(); };
+
+  function weeksOf(){
+    const set = new Set(EV.map(e => T.weekStart(new Date(e.fecha)).getTime()));
+    set.add(T.weekStart().getTime());
+    return [...set].sort((a,b)=>b-a);
+  }
+  function buildFilters(){
+    const cur = $("#f-semana").value;
+    $("#f-semana").innerHTML = weeksOf().map((w,i) => `<option value="${w}">${i===0 && w===T.weekStart().getTime() ? "Actual · " : ""}${T.weekLabel(new Date(w))}</option>`).join("");
+    if (cur) $("#f-semana").value = cur;
+    const tiendas = [...new Set(EV.map(e => e.tienda).filter(Boolean).concat(CFG.TIENDAS))].sort();
+    const ct = $("#f-tienda").value;
+    $("#f-tienda").innerHTML = `<option value="">Todas</option>` + tiendas.map(t => `<option>${esc(t)}</option>`).join("");
+    $("#f-tienda").value = ct;
+    $("#qr-tienda").innerHTML = tiendas.map(t => `<option>${esc(t)}</option>`).join("");
+    drawQR();
+  }
+  $("#f-semana").onchange = render; $("#f-tienda").onchange = render;
+  $("#btn-recargar").onclick = load;
+
+  function bars(el, rows, cls){
+    const max = Math.max(1, ...rows.map(r => r.v));
+    $(el).innerHTML = rows.length ? rows.map(r => `<div class="barrow ${cls||""}" data-tip="${esc(r.tip || (r.l + ": " + r.v))}"><span class="lab" title="${esc(r.l)}">${esc(r.l)}</span><span class="track"><div class="fill" style="width:${r.v/max*100}%"></div></span><span class="v">${r.v}</span></div>`).join("") : `<p class="muted small">Sin datos</p>`;
+  }
+
+  function render(){
+    const ws = new Date(+$("#f-semana").value || T.weekStart().getTime());
+    const s = ws.getTime(), e = s + 7*864e5;
+    const tienda = $("#f-tienda").value;
+    const evAll = EV.filter(x => !tienda || x.tienda === tienda);
+    const evW = evAll.filter(x => { const t = new Date(x.fecha).getTime(); return t >= s && t < e; });
+    const rk = T.weeklyRanking(evAll, ws);
+    const cerrada = e <= Date.now();
+
+    // Ganador
+    const g = rk.ganador;
+    $("#winner").innerHTML = g ? `
+      <span class="crown">👑</span>
+      <div><div class="lbl">${cerrada ? "Ganador/a de la semana" : "Va ganando la semana"} · ${T.weekLabel(ws)}</div>
+      <div class="name">${esc(g.nombre)}</div>
+      <div class="meta">${esc(g.tienda)} · ${esc(g.rol||"")} · <b>${g.puntos} pts</b> en ${Object.keys(g.best).length} misiones</div></div>
+      <div class="acts"><button class="btn primary" id="btn-reco">🎖 Generar reconocimiento</button></div>`
+      : `<span class="crown">👑</span><div><div class="lbl">Semana ${T.weekLabel(ws)}</div><div class="name">Sin partidas todavía</div></div>`;
+    if (g) $("#btn-reco").onclick = () => reconocimiento(g, ws, cerrada);
+
+    // KPIs
+    const ingresos = evW.filter(x => x.evento === "ingreso");
+    const personas = new Set(ingresos.map(x => x.id)).size;
+    const tiendas = new Set(ingresos.map(x => x.tienda)).size;
+    const fin = evW.filter(x => x.evento === "mision_fin");
+    const qr = ingresos.filter(x => x.origen === "qr").length;
+    const prom = fin.length ? Math.round(fin.reduce((a,b)=>a+Number(b.puntaje||0),0)/fin.length) : 0;
+    $("#kpis").innerHTML = [
+      ["Ingresos", ingresos.length], ["Personas únicas", personas], ["Tiendas activas", tiendas],
+      ["Misiones jugadas", fin.length], ["Puntaje promedio", prom], ["Entraron por QR", ingresos.length ? Math.round(qr/ingresos.length*100) + "%" : "—"]
+    ].map(([l,v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join("");
+
+    // Ranking
+    $("#t-rank").innerHTML = rk.personas.slice(0,15).map((p,i) => `<tr><td><span class="pos">${i+1}</span></td><td>${esc(p.nombre)}<br><small class="muted">${esc(p.rol||"")}</small></td><td>${esc(p.tienda)}</td><td class="num">${p.partidas}</td><td class="num"><b>${p.puntos}</b></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Sin partidas esta semana</td></tr>`;
+
+    // Quién entra más
+    const byP = {};
+    ingresos.forEach(x => { const k = x.id; byP[k] = byP[k] || {l: x.nombre + " · " + x.tienda, v:0}; byP[k].v++; });
+    bars("#b-personas", Object.values(byP).sort((a,b)=>b.v-a.v).slice(0,12).map(r => ({...r, tip: r.l + ": " + r.v + " ingresos"})));
+    const byT = {};
+    ingresos.forEach(x => { byT[x.tienda] = (byT[x.tienda]||0) + 1; });
+    bars("#b-tiendas", Object.entries(byT).sort((a,b)=>b[1]-a[1]).map(([l,v]) => ({l, v, tip: l + ": " + v + " ingresos"})), "t");
+    bars("#b-misiones", Object.keys(MIS).map(m => { const f = fin.filter(x => x.mision === m); const avg = f.length ? Math.round(f.reduce((a,b)=>a+Number(b.puntaje||0),0)/f.length) : 0; return {l: MIS[m], v: f.length, tip: `${MIS[m]}: ${f.length} partidas · promedio ${avg} pts`}; }));
+
+    // Días
+    const today = new Date(); today.setHours(0,0,0,0);
+    const days = Array.from({length:28}, (_,i) => new Date(today.getTime() - (27-i)*864e5));
+    const ing = evAll.filter(x => x.evento === "ingreso");
+    const cnt = days.map(d => ing.filter(x => { const t = new Date(x.fecha); t.setHours(0,0,0,0); return t.getTime() === d.getTime(); }).length);
+    const mx = Math.max(1, ...cnt);
+    const f = d => d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit"});
+    $("#c-dias").innerHTML = cnt.map((c,i) => `<div class="c" style="height:${c/mx*100}%" data-tip="${f(days[i])}: ${c} ingresos"></div>`).join("");
+    $("#c-dias-x").innerHTML = `<span>${f(days[0])}</span><span>${f(days[14])}</span><span>hoy</span>`;
+
+    // Historial
+    const now = T.weekStart().getTime();
+    $("#hist").innerHTML = weeksOf().map(w => {
+      const r = T.weeklyRanking(evAll, new Date(w));
+      if (!r.ganador) return "";
+      const actual = w === now;
+      return `<li><span class="w">${T.weekLabel(new Date(w))}</span><span>${actual ? "⏳" : "👑"} <b>${esc(r.ganador.nombre)}</b> · ${esc(r.ganador.tienda)} · ${r.ganador.puntos} pts${actual ? " <small class='muted'>(en curso)</small>" : ""}</span></li>`;
+    }).join("") || `<li class="muted">Todavía no hay ganadores</li>`;
+  }
+
+  // Tooltip
+  document.addEventListener("mousemove", ev => {
+    const el = ev.target.closest("[data-tip]"); const tip = $("#tip");
+    if (!el){ tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    tip.style.left = (ev.clientX + 12) + "px"; tip.style.top = (ev.clientY + 12) + "px";
+  });
+
+  // CSV
+  $("#btn-csv").onclick = () => {
+    const cols = ["fecha","nombre","tienda","rol","origen","evento","mision","puntaje","id"];
+    const csv = [cols.join(";")].concat(EV.map(e => cols.map(c => `"${String(e[c]==null?"":e[c]).replace(/"/g,'""')}"`).join(";"))).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type:"text/csv"}));
+    a.download = "actividad-farmacia.csv"; a.click();
+  };
+
+  // QR
+  function qrUrl(t){ return CFG.URL_PUBLICA + "?t=" + encodeURIComponent(t); }
+  function qrSvg(text, size){
+    const q = qrcode(0, "M"); q.addData(unescape(encodeURIComponent(text))); q.make();
+    return q.createSvgTag({cellSize: 6, margin: 2, scalable: true});
+  }
+  function drawQR(){
+    const t = $("#qr-tienda").value; if (!t) return;
+    $("#qr-img").innerHTML = qrSvg(qrUrl(t));
+    $("#qr-url").textContent = qrUrl(t);
+  }
+  $("#qr-tienda").onchange = drawQR;
+  $("#btn-cartel").onclick = () => {
+    const t = $("#qr-tienda").value;
+    const w = window.open("", "_blank");
+    w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Cartel QR · ${esc(t)}</title><style>
+      body{font-family:system-ui,Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}
+      .p{width:180mm;text-align:center;border:6px solid #191E62;border-radius:24px;padding:14mm}
+      h1{color:#191E62;font-size:30pt;margin:0;line-height:1.1} h1 span{color:#e3a400}
+      p{font-size:15pt;color:#333} svg{width:110mm;height:110mm}
+      .t{display:inline-block;background:#FFC72C;color:#191E62;font-weight:800;padding:6px 16px;border-radius:10px;font-size:14pt}
+      @media print{@page{size:A4;margin:10mm}}
+    </style></head><body><div class="p">
+      <h1>¿Jugamos a hacer<br>la farmacia <span>que queremos</span>?</h1>
+      <p>Escaneá, completá las 4 misiones y competí por ser<br><b>👑 el ganador o la ganadora de la semana</b></p>
+      ${qrSvg(qrUrl(t))}
+      <p class="t">${esc(t)}</p>
+    </div><script>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+  };
+
+  // Reconocimiento imprimible
+  function reconocimiento(g, ws, cerrada){
+    const w = window.open("", "_blank");
+    w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reconocimiento · ${esc(g.nombre)}</title><style>
+      body{font-family:system-ui,Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#fff}
+      .c{width:260mm;min-height:170mm;border:10px solid #191E62;outline:4px solid #FFC72C;outline-offset:-22px;border-radius:12px;text-align:center;padding:20mm;box-sizing:border-box}
+      .k{letter-spacing:.3em;color:#3b8fd9;font-weight:800;font-size:11pt}
+      h1{color:#191E62;font-size:34pt;margin:6mm 0 2mm} .crown{font-size:42pt}
+      .n{font-size:30pt;font-weight:900;color:#191E62;border-bottom:3px solid #FFC72C;display:inline-block;padding:0 10mm 2mm;margin:6mm 0}
+      p{font-size:14pt;color:#333;margin:2mm 0} .claim{margin-top:8mm;background:#191E62;color:#fff;padding:4mm;border-radius:8px}
+      .claim b{color:#FFC72C} @media print{@page{size:A4 landscape;margin:8mm}}
+    </style></head><body><div class="c">
+      <div class="crown">👑</div>
+      <div class="k">RECONOCIMIENTO</div>
+      <h1>Ganador/a de la semana</h1>
+      <p>La farmacia que queremos · semana del ${T.weekLabel(ws)}</p>
+      <div class="n">${esc(g.nombre)}</div>
+      <p>${esc(g.tienda)} · ${esc(g.rol||"")}</p>
+      <p>Por vivir el servicio, el estándar operacional, el estándar comercial y los 5 pilares: <b>${g.puntos} / 400 puntos</b>.</p>
+      <p class="claim">¡Para brindar <b>bienestar, salud y belleza</b> a nuestros clientes!</p>
+    </div><script>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

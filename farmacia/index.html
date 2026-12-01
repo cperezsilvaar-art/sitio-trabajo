@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#191E62">
+<title>La farmacia que queremos · Juego</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23191e62%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2218%22 text-anchor=%22middle%22%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="juego.css">
+</head>
+<body>
+
+<!-- ============ REGISTRO ============ -->
+<section id="s-registro" class="screen">
+  <div class="hero">
+    <p class="kicker">Operaciones</p>
+    <h1>Así hacemos<br>la farmacia <span class="hl">que queremos</span></h1>
+    <p class="sub">4 misiones, 1 objetivo: que el cliente vuelva. Sumá puntos, ganá estrellas y llevá a tu tienda al primer puesto.</p>
+  </div>
+  <form id="f-registro" class="card form">
+    <h2>¿Quién juega?</h2>
+    <label>Nombre y apellido
+      <input id="r-nombre" required autocomplete="name" placeholder="Ej.: Ana López" maxlength="60">
+    </label>
+    <label>Tienda
+      <input id="r-tienda" required list="lista-tiendas" placeholder="Escribí o elegí tu tienda" maxlength="40">
+      <datalist id="lista-tiendas"></datalist>
+    </label>
+    <label>Puesto
+      <select id="r-rol" required></select>
+    </label>
+    <button class="btn primary big" type="submit">¡Empezar! 🚀</button>
+    <p class="fine">Registramos tu nombre, tienda y puntajes para el ranking interno.</p>
+  </form>
+</section>
+
+<!-- ============ MAPA DE MISIONES ============ -->
+<section id="s-mapa" class="screen" hidden>
+  <header class="topbar">
+    <div>
+      <p class="hello">Hola, <b id="u-nombre"></b> 👋</p>
+      <p class="store" id="u-tienda"></p>
+    </div>
+    <div class="score-pill"><span>⭐</span><b id="u-puntos">0</b><small>/400</small></div>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress"><div id="prog-bar"></div></div>
+    <p id="prog-text" class="muted small"></p>
+  </div>
+
+  <div class="missions" id="missions"></div>
+
+  <div class="equation" id="equation">
+    <span data-m="m1">Servicio</span><i>+</i>
+    <span data-m="m2">Estándar operacional</span><i>+</i>
+    <span data-m="m3">Estándar comercial</span><i>+</i>
+    <span data-m="m4">5 pilares</span><i>=</i>
+    <strong id="eq-result">La farmacia que queremos</strong>
+  </div>
+
+  <div class="card week-card">
+    <h3>👑 Ganador/a de la semana <span class="countdown" id="countdown"></span></h3>
+    <div class="leader" id="leader"></div>
+    <div class="tabs-mini">
+      <button class="on" data-rk="personas">Personas</button>
+      <button data-rk="tiendas">Tiendas</button>
+    </div>
+    <ol id="ranking" class="ranking"></ol>
+    <p id="ranking-note" class="fine"></p>
+  </div>
+
+  <p class="center"><button class="link" id="btn-cambiar">No soy yo · cambiar usuario</button></p>
+</section>
+
+<!-- ============ MISIÓN 1: SERVICIO ============ -->
+<section id="s-m1" class="screen game" hidden>
+  <header class="gamebar m1bg">
+    <button class="back" data-back>←</button>
+    <div><small>Misión 1 · 5 conductas de servicio</small><b>¿Qué conducta es?</b></div>
+    <div class="gscore"><b id="m1-pts">0</b> pts</div>
+  </header>
+  <div class="steps" id="m1-steps"></div>
+  <div class="scene card">
+    <p class="scene-tag">Situación <span id="m1-n"></span></p>
+    <p class="scene-text" id="m1-q"></p>
+  </div>
+  <p class="muted center small">Tocá la conducta que estás aplicando 👇</p>
+  <div class="conductas" id="m1-opts"></div>
+</section>
+
+<!-- ============ MISIÓN 2: ESTÁNDAR OPERACIONAL ============ -->
+<section id="s-m2" class="screen game" hidden>
+  <header class="gamebar m2bg">
+    <button class="back" data-back>←</button>
+    <div><small>Misión 2 · Estándar operacional</small><b>¿Listo para el cliente?</b></div>
+    <div class="gscore"><b id="m2-pts">0</b> pts</div>
+  </header>
+  <div class="steps" id="m2-steps"></div>
+  <div class="timer"><div id="m2-timer"></div></div>
+  <div class="deck">
+    <div class="swipe-card" id="m2-card">
+      <div class="area" id="m2-area"></div>
+      <p class="scene-text" id="m2-q"></p>
+      <div class="stamp ok">LISTO</div>
+      <div class="stamp no">NO LISTO</div>
+    </div>
+  </div>
+  <p class="muted center small">Deslizá la tarjeta o tocá un botón · ¡cuanto más rápido, más puntos!</p>
+  <div class="yesno">
+    <button class="btn no-btn" id="m2-no">✗ No listo</button>
+    <button class="btn ok-btn" id="m2-ok">✓ Listo</button>
+  </div>
+</section>
+
+<!-- ============ MISIÓN 3: ESTÁNDAR COMERCIAL ============ -->
+<section id="s-m3" class="screen game" hidden>
+  <header class="gamebar m3bg">
+    <button class="back" data-back>←</button>
+    <div><small>Misión 3 · Estándar comercial</small><b>La góndola perfecta</b></div>
+    <div class="gscore"><b id="m3-pts">0</b> pts</div>
+  </header>
+  <div class="m3-hud">
+    <span>🔎 Errores: <b id="m3-found">0</b>/5</span>
+    <span>⏱ <b id="m3-time">60</b>s</span>
+    <span id="m3-lives">❤️❤️❤️</span>
+  </div>
+  <p class="muted center small">El cliente ve lo que compra. Encontrá los <b>5 errores</b> de la góndola tocándolos.</p>
+  <div class="gondola" id="m3-gondola"></div>
+  <p class="center"><button class="btn ghost small" id="m3-pista">💡 Pista (-5 pts)</button></p>
+</section>
+
+<!-- ============ MISIÓN 4: 5 PILARES ============ -->
+<section id="s-m4" class="screen game" hidden>
+  <header class="gamebar m4bg">
+    <button class="back" data-back>←</button>
+    <div><small>Misión 4 · 5 pilares de la operación</small><b>Levantá la tienda</b></div>
+    <div class="gscore"><b id="m4-pts">0</b> pts</div>
+  </header>
+  <div class="temple" id="m4-temple">
+    <div class="roof">OPERACIÓN EXCELENTE</div>
+    <div class="cols" id="m4-cols"></div>
+    <div class="base">Si un pilar falla, se cae la tienda</div>
+  </div>
+  <div class="scene card">
+    <p class="scene-tag">Situación <span id="m4-n"></span> · ¿Qué pilar resuelve esto?</p>
+    <p class="scene-text" id="m4-q"></p>
+  </div>
+  <div class="pilares" id="m4-opts"></div>
+</section>
+
+<!-- ============ RESULTADO DE MISIÓN ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-icon" id="modal-icon"></div>
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- ============ FINAL ============ -->
+<section id="s-final" class="screen" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="cert card">
+    <p class="kicker dark">Certificado</p>
+    <h1>La farmacia<br><span class="hl2">que queremos</span></h1>
+    <p>Este certificado reconoce a</p>
+    <p class="cert-name" id="c-nombre"></p>
+    <p class="muted" id="c-tienda"></p>
+    <div class="cert-stars" id="c-stars"></div>
+    <p class="cert-pts"><b id="c-pts"></b> / 400 puntos</p>
+    <p class="cert-claim">¡Para brindar <b>bienestar, salud y belleza</b> a nuestros clientes!</p>
+  </div>
+  <div class="center col-gap">
+    <button class="btn primary" id="btn-share">Compartir mi logro</button>
+    <button class="btn ghost" id="btn-volver">Volver a las misiones</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="track.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>

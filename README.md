@@ -25,3 +25,6 @@ Los datos (nómina y minutas) **se guardan cifrados** en `data/data.enc.json` (A
 Sin token, los cambios en el organigrama se guardan solo en ese dispositivo.
 
 Desde Configuración también se puede **cambiar la contraseña** y **descargar un respaldo**.
+
+## Juego "La farmacia que queremos" (carpeta `farmacia/`)
+Versión jugable de la infografía de Operaciones, con QR por tienda, ranking con ganador semanal y panel de seguimiento. Es independiente del resto del sitio y no requiere contraseña. Ver [`farmacia/LEEME.md`](farmacia/LEEME.md).
