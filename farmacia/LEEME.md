@@ -5,14 +5,13 @@ La infografía de Operaciones convertida en un juego para el celular. Se entra e
 - **Juego:** `farmacia/index.html` → `https://cperezsilvaar-art.github.io/sitio-trabajo/farmacia/`
 - **Panel (para RRHH/Operaciones):** `farmacia/panel.html`
 
-## Las 4 misiones (todas sacadas de la infografía)
+## Las 5 misiones (todas sacadas de la infografía)
 | Misión | Bloque de la infografía | Mecánica |
 |---|---|---|
 | 1 · ¿Qué conducta es? | 5 conductas de servicio | Situaciones reales: hay que elegir cuál de las 5 conductas aplica. |
 | 2 · ¿Listo para el cliente? | Estándar operacional (8 áreas + regla de oro) | Tarjetas tipo swipe con contrarreloj: listo / no listo. |
 | 3 · La góndola perfecta | Estándar comercial | Encontrar 5 errores en una góndola (hueco "0", sin precio, mal frenteo, fuera de planograma, oferta vencida). Cambian de lugar en cada partida. |
 | 4 · Levantá la tienda | 5 pilares de la operación | Cada pilar bien elegido levanta una columna del templo "Operación excelente". |
-
 | 5 · Rompecabezas | 5 conductas / 5 pilares | Armar el póster de las 5 conductas o de los 5 pilares intercambiando piezas. Menos movimientos, más puntos. |
 
 ### 🔥 Challenge de la semana (+50 pts)
