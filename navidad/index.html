@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f2756">
+<title>Navidad Farmatodo · Marcos y árbol de mensajes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230f2756%22/%3E%3Cpath d=%22M16 5 25 26H7z%22 fill=%22%231f6b45%22/%3E%3Ccircle cx=%2216%22 cy=%225%22 r=%223%22 fill=%22%23d8b25e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="navidad.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="hero">
+  <div class="ribbon"><span class="bow"></span></div>
+  <p class="pre">Hacemos una pausa para darle la bienvenida a la Navidad en cada una de nuestras farmacias</p>
+  <h1>Navidad</h1>
+  <p class="brand">FARMATODO</p>
+  <p class="pill">Navidad &amp; Año Nuevo <span id="anio"></span></p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab on" data-tab="marcos" role="tab">📸 Marcos para fotos</button>
+  <button class="tab" data-tab="arbol" role="tab">🎄 Árbol de mensajes</button>
+</nav>
+
+<!-- ================= MARCOS ================= -->
+<main id="v-marcos" class="view">
+  <p class="lead">Elegí tu marco, sacate la foto con tu equipo y compartila. ✨</p>
+  <div class="thumbs" id="thumbs"></div>
+
+  <div class="opts">
+    <label>Tu tienda <small>(aparece en el marco)</small>
+      <input id="tienda" list="lista-tiendas" maxlength="30" placeholder="Ej.: Villa Devoto">
+      <datalist id="lista-tiendas"></datalist>
+    </label>
+    <label id="palabra-wrap" hidden>Tu palabra del año
+      <input id="palabra" maxlength="18" placeholder="Ej.: Gratitud">
+    </label>
+  </div>
+
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <img id="foto-res" alt="Tu foto con el marco" hidden>
+    <canvas id="marco"></canvas>
+    <div class="count" id="count" hidden></div>
+    <div class="cam-msg" id="cam-msg" hidden></div>
+  </div>
+
+  <div class="actions" id="act-live">
+    <button class="btn ghost round" id="btn-flip" title="Cambiar cámara">🔄</button>
+    <button class="shutter" id="btn-shot" aria-label="Sacar foto"></button>
+    <label class="btn ghost round" title="Elegir de la galería">🖼<input type="file" accept="image/*" id="foto-file" hidden></label>
+  </div>
+  <div class="actions" id="act-done" hidden>
+    <button class="btn ghost" id="btn-otra">↺ Otra</button>
+    <button class="btn ghost" id="btn-bajar">⬇ Guardar</button>
+    <button class="btn gold" id="btn-comp">Compartir</button>
+  </div>
+
+  <div class="tip">📸 <b>¡Foto grupal!</b> Sáquense una foto con los pines puestos y envíenla a su responsable de RRHH para compartir la celebración entre todas las sucursales.</div>
+</main>
+
+<!-- ================= ÁRBOL ================= -->
+<main id="v-arbol" class="view" hidden>
+  <p class="lead">Cada esfera es un mensaje de un compañero. <b>Tocala para leerla</b> y colgá la tuya. 🎁</p>
+  <div class="tree-card">
+    <svg id="tree" viewBox="0 0 400 540" role="img" aria-label="Árbol de Navidad con mensajes"></svg>
+    <p class="tree-count" id="tree-count"></p>
+  </div>
+  <button class="btn gold big" id="btn-escribir">✍️ Colgar mi mensaje en el árbol</button>
+
+  <div class="list-head">
+    <h2>Mensajes del equipo</h2>
+    <select id="filtro"><option value="">Todas las tiendas</option></select>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <p class="fine" id="modo"></p>
+</main>
+
+<footer>
+  <p class="feliz">¡Feliz Navidad!</p>
+  <p>Recursos Humanos · Farmatodo Argentina</p>
+</footer>
+
+<!-- Formulario -->
+<div class="modal" id="m-form" hidden>
+  <form class="card-x" id="f-msg">
+    <button type="button" class="x" data-close>×</button>
+    <h2>Tu mensaje navideño</h2>
+    <label>Tu nombre <input id="f-nombre" required maxlength="40" autocomplete="name"></label>
+    <label>Tu tienda <input id="f-tienda" required maxlength="30" list="lista-tiendas"></label>
+    <label>Para <input id="f-para" maxlength="40" placeholder="Todo el equipo"></label>
+    <label>Mensaje <textarea id="f-texto" required maxlength="220" rows="4" placeholder="Escribí algo lindo para tus compañeros…"></textarea></label>
+    <div class="ideas" id="ideas"></div>
+    <p class="counter"><span id="f-cnt">0</span>/220</p>
+    <p class="lbl">Elegí tu esfera</p>
+    <div class="colors" id="colors"></div>
+    <p class="err" id="f-err" hidden></p>
+    <button class="btn gold big" type="submit">Colgar en el árbol 🎄</button>
+  </form>
+</div>
+
+<!-- Lectura de mensaje -->
+<div class="modal" id="m-read" hidden>
+  <div class="card-x xmas" id="read-card">
+    <button type="button" class="x" data-close>×</button>
+    <div id="read-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="navidad.js"></script>
+</body>
+</html>

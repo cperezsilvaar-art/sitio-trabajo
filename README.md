@@ -28,3 +28,6 @@ Desde Configuración también se puede **cambiar la contraseña** y **descargar 
 
 ## Juego "La farmacia que queremos" (carpeta `farmacia/`)
 Versión jugable de la infografía de Operaciones, con QR por tienda, ranking con ganador semanal y panel de seguimiento. Es independiente del resto del sitio y no requiere contraseña. Ver [`farmacia/LEEME.md`](farmacia/LEEME.md).
+
+## Navidad y Año Nuevo (carpeta `navidad/`)
+Marcos de fotos navideños y un árbol donde cada colaborador deja mensajes para sus compañeros. No requiere contraseña. Ver [`navidad/LEEME.md`](navidad/LEEME.md).

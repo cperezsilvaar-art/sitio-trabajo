@@ -1,0 +1,477 @@
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const CFG = window.NAV_CONFIG;
+  const ANIO = CFG.ANIO_NUEVO;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let toastT;
+  const toast = (m, ms) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms || 2800); };
+
+  $("#anio").textContent = ANIO;
+  $("#lista-tiendas").innerHTML = CFG.TIENDAS.map((t) => `<option value="${esc(t)}">`).join("");
+
+  // ---------------- Pestañas ----------------
+  function setTab(t) {
+    $$(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+    $("#v-marcos").hidden = t !== "marcos";
+    $("#v-arbol").hidden = t !== "arbol";
+    if (t === "marcos") resetFoto(); else { stopCam(); loadMsgs(); }
+    history.replaceState(null, "", t === "arbol" ? "#arbol" : "#marcos");
+  }
+  $$(".tab").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+
+  // ---------------- Nieve ----------------
+  (function snow() {
+    const cv = $("#snow"), x = cv.getContext("2d");
+    let fl = [];
+    const size = () => { cv.width = innerWidth; cv.height = innerHeight; fl = Array.from({ length: Math.min(90, innerWidth / 6) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: 1 + Math.random() * 2.5, s: 0.3 + Math.random() * 0.9, d: Math.random() * 6 })); };
+    size(); addEventListener("resize", size);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    (function loop() {
+      x.clearRect(0, 0, cv.width, cv.height);
+      x.fillStyle = "rgba(255,255,255,.75)";
+      fl.forEach((f) => { f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); });
+      requestAnimationFrame(loop);
+    })();
+  })();
+
+  // =====================================================================
+  //                              MARCOS
+  // =====================================================================
+  const W = 1080, H = 1350;
+  const C = { navy: "#0f2756", navy2: "#1b3a75", gold: "#d8b25e", gold2: "#f3d58b", red: "#e23b3b", red2: "#b9202a", green: "#1f6b45", green2: "#2f8a5a", cream: "#fbf6ea" };
+  const SERIF = "Georgia, 'DejaVu Serif', 'Times New Roman', serif";
+  const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const rng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function rr(x, a, b, w, h, r) { r = Math.min(r || 0, w / 2, h / 2); x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function text(x, t, cx, y, font, color, maxW) {
+    x.textAlign = "center"; x.fillStyle = color;
+    let size = +font.match(/(\d+)px/)[1];
+    x.font = font;
+    while (maxW && x.measureText(t).width > maxW && size > 14) { size -= 2; x.font = font.replace(/\d+px/, size + "px"); }
+    x.fillText(t, cx, y);
+  }
+  function wrap(x, t, cx, y, maxW, lh, font, color) {
+    x.font = font; x.fillStyle = color; x.textAlign = "center";
+    const words = t.split(" "); let line = ""; const lines = [];
+    words.forEach((w) => { const s = line ? line + " " + w : w; if (x.measureText(s).width > maxW && line) { lines.push(line); line = w; } else line = s; });
+    lines.push(line);
+    lines.forEach((l, i) => x.fillText(l, cx, y + i * lh));
+  }
+  function bgNavy(x) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1a3f78"); g.addColorStop(0.5, C.navy2); g.addColorStop(1, C.navy); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  function bokeh(x, seed, n, area) {
+    const r = rng(seed); area = area || { x: 0, y: 0, w: W, h: H };
+    for (let i = 0; i < n; i++) {
+      const px = area.x + r() * area.w, py = area.y + r() * area.h, rad = 4 + r() * (r() < 0.2 ? 40 : 16);
+      const k = r(), col = k < 0.55 ? "216,178,94" : k < 0.85 ? "63,167,181" : "255,255,255";
+      const g = x.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, `rgba(${col},${0.35 + r() * 0.5})`); g.addColorStop(0.7, `rgba(${col},${0.15})`); g.addColorStop(1, `rgba(${col},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill();
+    }
+  }
+  function snowDots(x, seed, n, area) {
+    const r = rng(seed); x.fillStyle = "rgba(255,255,255,.85)";
+    for (let i = 0; i < n; i++) { x.beginPath(); x.arc(area.x + r() * area.w, area.y + r() * area.h, 2 + r() * 4, 0, 7); x.fill(); }
+  }
+  function flake(x, cx, cy, s, col) {
+    x.save(); x.translate(cx, cy); x.strokeStyle = col || "#fff"; x.lineWidth = s / 8; x.lineCap = "round";
+    for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -s); x.moveTo(0, -s * 0.6); x.lineTo(s * 0.22, -s * 0.8); x.moveTo(0, -s * 0.6); x.lineTo(-s * 0.22, -s * 0.8); x.stroke(); }
+    x.restore();
+  }
+  function ribbonH(x, y, h) {
+    const g = x.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#f2564f"); g.addColorStop(0.5, C.red); g.addColorStop(1, C.red2);
+    x.fillStyle = g; x.fillRect(0, y, W, h);
+    x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(0, y + 6, W, 4);
+  }
+  function bow(x, cx, cy, s) {
+    x.save(); x.translate(cx, cy); x.scale(s, s);
+    x.fillStyle = C.red2;
+    x.beginPath(); x.moveTo(-8, 8); x.lineTo(-70, 130); x.lineTo(-40, 118); x.lineTo(-26, 146); x.lineTo(8, 14); x.fill();
+    x.beginPath(); x.moveTo(8, 8); x.lineTo(76, 120); x.lineTo(44, 116); x.lineTo(36, 146); x.lineTo(-6, 14); x.fill();
+    [-1, 1].forEach((d) => {
+      x.beginPath(); x.ellipse(d * 58, -14, 64, 36, d * -0.4, 0, 7); x.fillStyle = C.red; x.fill();
+      x.beginPath(); x.ellipse(d * 52, -12, 32, 14, d * -0.4, 0, 7); x.fillStyle = C.red2; x.fill();
+    });
+    x.beginPath(); x.arc(0, 0, 24, 0, 7); x.fillStyle = "#c92a33"; x.fill();
+    x.restore();
+  }
+  function pine(x, cx, by, s) {
+    x.fillStyle = "#5a3a22"; x.fillRect(cx - 8 * s, by - 18 * s, 16 * s, 18 * s);
+    [[0, 120, 70], [40, 95, 55], [75, 70, 40]].forEach(([dy, hw, hh], i) => {
+      x.fillStyle = i % 2 ? C.green2 : C.green;
+      x.beginPath(); x.moveTo(cx, by - 18 * s - dy * s - hh * s * 1.6); x.lineTo(cx + hw * s / 2, by - 18 * s - dy * s); x.lineTo(cx - hw * s / 2, by - 18 * s - dy * s); x.closePath(); x.fill();
+    });
+    x.fillStyle = "rgba(255,255,255,.9)";
+    [[-20, -60], [18, -95], [-8, -130]].forEach(([dx, dy]) => { x.beginPath(); x.arc(cx + dx * s, by + dy * s, 5 * s, 0, 7); x.fill(); });
+  }
+  function wreath(x, cx, cy, r) {
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; x.fillStyle = i % 2 ? C.green : C.green2; x.beginPath(); x.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r * 0.32, r * 0.18, a + 1, 0, 7); x.fill(); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.3; x.fillStyle = C.red; x.beginPath(); x.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r * 0.11, 0, 7); x.fill(); }
+    bow(x, cx, cy + r, r / 150);
+  }
+  function heart(x, cx, cy, s, col) {
+    x.save(); x.translate(cx, cy); x.scale(s, s); x.fillStyle = col;
+    x.beginPath(); x.moveTo(0, 6); x.bezierCurveTo(-14, -6, -6, -18, 0, -9); x.bezierCurveTo(6, -18, 14, -6, 0, 6); x.fill(); x.restore();
+  }
+  function burst(x, cx, cy, R, col, seed) {
+    const r = rng(seed); x.strokeStyle = col; x.fillStyle = col; x.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + r() * 0.1, r0 = R * 0.25, r1 = R * (0.75 + r() * 0.25);
+      x.lineWidth = 3 + r() * 3; x.globalAlpha = 0.85;
+      x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke();
+      x.beginPath(); x.arc(cx + Math.cos(a) * (r1 + 10), cy + Math.sin(a) * (r1 + 10), 4, 0, 7); x.fill();
+    }
+    x.globalAlpha = 1;
+  }
+  function hole(x, a) { x.save(); x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; rr(x, a.x, a.y, a.w, a.h, a.r); x.fill(); x.restore(); }
+  function border(x, a, col, lw) { x.strokeStyle = col; x.lineWidth = lw; rr(x, a.x - lw / 2, a.y - lw / 2, a.w + lw, a.h + lw, (a.r || 0) + lw / 2); x.stroke(); }
+  const pie = () => { const t = ($("#tienda").value || "").trim(); return t ? `Navidad 2026 · Farmatodo ${t}` : "Navidad 2026 · Farmatodo Argentina"; };
+
+  const MARCOS = [
+    {
+      id: "navidad", nombre: "¡Feliz Navidad!", a: { x: 60, y: 300, w: 960, h: 800, r: 30 },
+      draw(x, a) {
+        bgNavy(x); bokeh(x, 3, 90);
+        ribbonH(x, 54, 52);
+        text(x, "¡Feliz Navidad!", W / 2, 245, `700 128px ${SERIF}`, C.gold, W - 120);
+        hole(x, a); border(x, a, C.gold, 8);
+        bow(x, 880, 80, 0.9);
+        text(x, "FAMILIA FARMATODO", W / 2, 1185, `900 56px ${SANS}`, "#fff", W - 120);
+        text(x, pie(), W / 2, 1262, `600 32px ${SANS}`, C.gold2, W - 120);
+        flake(x, 120, 1220, 26); flake(x, 960, 1220, 26);
+      }
+    },
+    {
+      id: "hogar", nombre: "Esta farmacia es un hogar", a: { x: 120, y: 360, w: 840, h: 700, r: 0 },
+      draw(x, a) {
+        bgNavy(x); bokeh(x, 9, 60); snowDots(x, 4, 70, { x: 0, y: 0, w: W, h: H });
+        // techo
+        x.fillStyle = C.red2; x.beginPath(); x.moveTo(70, 370); x.lineTo(W / 2, 120); x.lineTo(W - 70, 370); x.closePath(); x.fill();
+        x.fillStyle = C.red; x.beginPath(); x.moveTo(110, 360); x.lineTo(W / 2, 150); x.lineTo(W - 110, 360); x.closePath(); x.fill();
+        x.strokeStyle = "#fff"; x.lineWidth = 16; x.lineJoin = "round"; x.beginPath(); x.moveTo(70, 372); x.lineTo(W / 2, 118); x.lineTo(W - 70, 372); x.stroke();
+        text(x, "ESTA FARMACIA ES", W / 2, 345, `900 40px ${SANS}`, "#fff");
+        wreath(x, W / 2, 245, 44);
+        x.fillStyle = C.cream; x.fillRect(a.x - 18, a.y - 8, a.w + 36, a.h + 26);
+        hole(x, a);
+        pine(x, 85, 1110, 1.25); pine(x, W - 85, 1110, 1.25);
+        text(x, "un hogar", W / 2, 1200, `italic 700 112px ${SERIF}`, C.gold, W - 200);
+        text(x, pie(), W / 2, 1290, `600 30px ${SANS}`, "#d9e2fa", W - 120);
+      }
+    },
+    {
+      id: "gracias", nombre: "Gracias por este año", a: { x: 170, y: 170, w: 740, h: 800, r: 0 },
+      draw(x, a) {
+        bgNavy(x); bokeh(x, 21, 110);
+        x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 30; x.shadowOffsetY = 12;
+        x.fillStyle = "#fff"; x.fillRect(130, 130, 820, 1080); x.restore();
+        hole(x, a);
+        text(x, "Gracias por este año", W / 2, 1065, `italic 700 66px ${SERIF}`, C.navy, 760);
+        heart(x, W / 2, 1120, 2.2, C.red);
+        text(x, "Gracias por estar, por cada sonrisa", W / 2, 1175, `500 28px ${SANS}`, "#555", 760);
+        // moño en la esquina
+        x.save(); x.translate(900, 150); x.rotate(Math.PI / 4); x.fillStyle = C.red; x.fillRect(-160, -22, 320, 44); x.restore();
+        bow(x, 905, 145, 0.7);
+        text(x, pie(), W / 2, 1290, `600 32px ${SANS}`, C.gold2, W - 120);
+      }
+    },
+    {
+      id: "equipo", nombre: "Cerramos el año como equipo", a: { x: 70, y: 270, w: 940, h: 830, r: 24 },
+      draw(x, a) {
+        const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#ef4a45"); g.addColorStop(1, C.red2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.setLineDash([18, 14]); x.strokeStyle = C.gold2; x.lineWidth = 5; x.strokeRect(24, 24, W - 48, H - 48); x.setLineDash([]);
+        const r = rng(5); for (let i = 0; i < 12; i++) flake(x, (i % 2 ? W - 150 : 50) + r() * 100, 50 + r() * 190, 10 + r() * 14, "rgba(255,255,255,.7)");
+        text(x, "CERRAMOS EL AÑO", W / 2, 130, `900 58px ${SANS}`, "#fff");
+        text(x, "como equipo", W / 2, 232, `italic 700 104px ${SERIF}`, C.gold2);
+        hole(x, a); border(x, a, "#fff", 8);
+        text(x, "¡Feliz Navidad, familia Farmatodo!", W / 2, 1192, `800 50px ${SANS}`, "#fff", W - 110);
+        text(x, pie(), W / 2, 1268, `600 32px ${SANS}`, "#ffe2a8", W - 120);
+      }
+    },
+    {
+      id: "anio", nombre: `¡Feliz ${ANIO}!`, a: { x: 60, y: 300, w: 960, h: 760, r: 30 },
+      draw(x, a) {
+        x.fillStyle = "#0a1b40"; x.fillRect(0, 0, W, H); bokeh(x, 33, 50);
+        burst(x, 140, 110, 110, C.gold, 1); burst(x, 940, 150, 130, "#3fa7b5", 2); burst(x, 540, 60, 70, C.red, 3);
+        burst(x, 120, 1190, 90, C.red, 4); burst(x, 960, 1200, 100, C.gold, 5);
+        text(x, `¡Feliz ${ANIO}!`, W / 2, 255, `700 150px ${SERIF}`, C.gold, W - 120);
+        hole(x, a); border(x, a, C.gold, 8);
+        wrap(x, "Que este nuevo año nos encuentre unidos y con ganas de seguir creciendo juntos", W / 2, 1135, 820, 48, `italic 500 38px ${SERIF}`, "#fff");
+        text(x, pie().replace("Navidad 2026", `Año Nuevo ${ANIO}`), W / 2, 1300, `600 30px ${SANS}`, C.gold2, W - 120);
+      }
+    },
+    {
+      id: "palabra", nombre: "Me llevo de este año…", palabra: true, a: { x: 60, y: 190, w: 960, h: 840, r: 30 },
+      draw(x, a) {
+        bgNavy(x); bokeh(x, 41, 80);
+        x.fillStyle = C.gold; x.letterSpacing = "8px";
+        text(x, "MOMENTO DE COMPARTIR", W / 2, 128, `800 36px ${SANS}`, C.gold);
+        x.letterSpacing = "0px";
+        hole(x, a); border(x, a, C.gold, 8);
+        text(x, "Me llevo de este año", W / 2, 1115, `italic 600 54px ${SERIF}`, "#fff");
+        const p = (($("#palabra").value || "").trim() || "Gratitud");
+        x.save(); x.fillStyle = C.red; rr(x, 140, 1150, W - 280, 120, 60); x.fill(); x.restore();
+        text(x, p.charAt(0).toUpperCase() + p.slice(1), W / 2, 1238, `700 82px ${SERIF}`, C.gold2, W - 340);
+        text(x, pie(), W / 2, 1318, `600 26px ${SANS}`, "#d9e2fa", W - 120);
+      }
+    }
+  ];
+
+  let cur = MARCOS[0];
+  const frameCanvas = (m) => { const c = document.createElement("canvas"); c.width = W; c.height = H; m.draw(c.getContext("2d"), m.a); return c; };
+
+  function buildThumbs() {
+    $("#thumbs").innerHTML = MARCOS.map((m) => {
+      const c = document.createElement("canvas"); c.width = 216; c.height = 270;
+      const x = c.getContext("2d");
+      const g = x.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, "#8fa9d6"); g.addColorStop(1, "#4b6aa3"); x.fillStyle = g; x.fillRect(0, 0, 216, 270);
+      x.fillStyle = "rgba(255,255,255,.55)"; const s = 216 / W, A = m.a;
+      x.beginPath(); x.arc((A.x + A.w / 2) * s, (A.y + A.h * 0.42) * s, A.w * 0.12 * s, 0, 7); x.fill();
+      x.beginPath(); x.ellipse((A.x + A.w / 2) * s, (A.y + A.h * 0.85) * s, A.w * 0.22 * s, A.h * 0.2 * s, 0, Math.PI, 0); x.fill();
+      x.drawImage(frameCanvas(m), 0, 0, 216, 270);
+      return `<button class="thumb ${m === cur ? "on" : ""}" data-id="${m.id}"><img src="${c.toDataURL("image/jpeg", 0.85)}" alt=""><span>${esc(m.nombre)}</span></button>`;
+    }).join("");
+    $$(".thumb").forEach((b) => (b.onclick = () => { cur = MARCOS.find((m) => m.id === b.dataset.id); $$(".thumb").forEach((t) => t.classList.toggle("on", t === b)); applyFrame(); if (!$("#foto-res").hidden) resetFoto(); }));
+  }
+
+  function applyFrame() {
+    const v = $("#cam"), a = cur.a;
+    v.style.left = (a.x / W) * 100 + "%"; v.style.top = (a.y / H) * 100 + "%";
+    v.style.width = (a.w / W) * 100 + "%"; v.style.height = (a.h / H) * 100 + "%";
+    v.style.borderRadius = (a.r / W) * 100 + "% / " + (a.r / H) * 100 + "%";
+    $("#palabra-wrap").hidden = !cur.palabra;
+    const c = $("#marco"); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.clearRect(0, 0, W, H); cur.draw(x, a);
+  }
+  let redrawT;
+  ["#tienda", "#palabra"].forEach((s) => $(s).addEventListener("input", () => {
+    localStorage.setItem("nav_" + s.slice(1), $(s).value);
+    clearTimeout(redrawT); redrawT = setTimeout(applyFrame, 150);
+  }));
+  $("#tienda").value = localStorage.getItem("nav_tienda") || new URLSearchParams(location.search).get("t") || "";
+  $("#palabra").value = localStorage.getItem("nav_palabra") || "";
+
+  // ---------------- Cámara ----------------
+  let stream = null, facing = "user", lastBlob = null;
+  async function startCam() {
+    stopCam(); const msg = $("#cam-msg"); msg.hidden = true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      const v = $("#cam"); v.srcObject = stream; v.classList.toggle("back", facing !== "user"); await v.play().catch(() => {});
+    } catch (e) { msg.textContent = "No pudimos abrir la cámara. Tocá 🖼 para elegir una foto de tu galería."; msg.hidden = false; }
+  }
+  function stopCam() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+  function resetFoto() {
+    $("#foto-res").hidden = true; $("#cam").hidden = false; $("#marco").hidden = false;
+    $("#act-live").hidden = false; $("#act-done").hidden = true;
+    applyFrame(); startCam();
+  }
+  function compose(src, sw, sh, mirror) {
+    const a = cur.a, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const r = Math.max(a.w / sw, a.h / sh), dw = sw * r, dh = sh * r;
+    x.save(); rr(x, a.x, a.y, a.w, a.h, a.r); x.clip();
+    if (mirror) { x.translate(a.x * 2 + a.w, 0); x.scale(-1, 1); }
+    x.drawImage(src, a.x + (a.w - dw) / 2, a.y + (a.h - dh) / 2, dw, dh);
+    x.restore();
+    x.drawImage(frameCanvas(cur), 0, 0);
+    return c;
+  }
+  function showResult(c) {
+    stopCam();
+    c.toBlob((b) => {
+      lastBlob = b;
+      const img = $("#foto-res"); img.src = URL.createObjectURL(b); img.hidden = false;
+      $("#cam").hidden = true; $("#marco").hidden = true; $("#act-live").hidden = true; $("#act-done").hidden = false;
+    }, "image/jpeg", 0.92);
+    toast("¡Qué linda foto! 🎄 Compartila con tu equipo");
+  }
+  $("#btn-shot").onclick = () => {
+    const v = $("#cam");
+    if (!stream || !v.videoWidth) { $("#foto-file").click(); return; }
+    let n = 3; const cEl = $("#count"); cEl.hidden = false; cEl.textContent = n;
+    const iv = setInterval(() => { n--; if (n > 0) cEl.textContent = n; else { clearInterval(iv); cEl.hidden = true; showResult(compose(v, v.videoWidth, v.videoHeight, facing === "user")); } }, 800);
+  };
+  $("#foto-file").onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const im = new Image(); im.onload = () => { showResult(compose(im, im.naturalWidth, im.naturalHeight, false)); URL.revokeObjectURL(im.src); };
+    im.src = URL.createObjectURL(f); e.target.value = "";
+  };
+  $("#btn-flip").onclick = () => { facing = facing === "user" ? "environment" : "user"; startCam(); };
+  $("#btn-otra").onclick = resetFoto;
+  const fname = () => `farmatodo-${cur.id}.jpg`;
+  $("#btn-bajar").onclick = () => { if (!lastBlob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(lastBlob); a.download = fname(); a.click(); };
+  $("#btn-comp").onclick = async () => {
+    if (!lastBlob) return;
+    const file = new File([lastBlob], fname(), { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: "¡Feliz Navidad, familia Farmatodo! 🎄" }); } catch {} }
+    else { $("#btn-bajar").click(); toast("Guardamos la foto: compartila desde tu galería 📲"); }
+  };
+
+  // =====================================================================
+  //                           ÁRBOL DE MENSAJES
+  // =====================================================================
+  const COLORES = { rojo: "#e23b3b", dorado: "#d8b25e", azul: "#3fa7b5", plata: "#c9d1e3" };
+  const IDEAS = ["¡Gracias por este año juntos!", "Fue un placer trabajar con vos", "¡Feliz Navidad, equipo!", `Por un ${ANIO} lleno de logros`, "Gracias por cada sonrisa al cliente"];
+  const PALABRAS_NO = ["boludo", "pelotudo", "idiota", "forro", "mierda", "puta", "concha", "tarado", "imbecil", "imbécil", "pendejo", "garca"];
+  const KEY_MIOS = "nav_mensajes";
+  const misMensajes = () => { try { return JSON.parse(localStorage.getItem(KEY_MIOS)) || []; } catch { return []; } };
+  const DEMO = [
+    ["Ana L.", "Olivos", "Todo el equipo", "Gracias por cada día compartido. ¡Son lo más! Feliz Navidad 🎄", "rojo"],
+    ["Carlos D.", "Villa del Parque", "Mis compañeros de caja", "Gracias por bancarme en los días de más flujo. ¡Felices fiestas!", "dorado"],
+    ["Lucía F.", "Belgrano", "Todo el equipo", "Que esta Navidad nos encuentre unidos y con ganas de seguir creciendo juntos.", "azul"],
+    ["Martín G.", "Palermo", "Sofi y Diego", "Gracias por enseñarme tanto este año. ¡Brindo por ustedes!", "plata"],
+    ["Sofía R.", "Caballito", "Todo el equipo", "Cerramos un año de grandes desafíos, y lo cerramos como equipo. 💛", "rojo"],
+    ["Diego T.", "Flores", "Mi gerente", "Gracias por confiar en mí. ¡Feliz Navidad!", "dorado"],
+    ["Valentina S.", "Núñez", "Todo el equipo", `¡Por un ${ANIO} lleno de salud, bienestar y belleza para todos!`, "azul"],
+    ["Julián H.", "Vicente López", "Depósito", "¡Gracias por tener todo siempre impecable! Felices fiestas", "rojo"],
+    ["Camila R.", "Villa Devoto", "Todo el equipo", "¡Bienvenida la Navidad a nuestra nueva casa! Esta farmacia es un hogar 🏠", "dorado"],
+    ["Tomás A.", "Olivos", "Dermo", "Gracias por cada consejo a los clientes. ¡Son geniales!", "plata"],
+    ["Micaela B.", "Belgrano", "Todo el equipo", "Me llevo de este año: compañerismo. ¡Gracias!", "rojo"],
+    ["Facundo R.", "Palermo", "Todo el equipo", "Felices fiestas a todas las sucursales 🎁", "azul"]
+  ].map((d, i) => ({ id: "demo" + i, fecha: new Date(Date.now() - (12 - i) * 36e5 * 7).toISOString(), nombre: d[0], tienda: d[1], para: d[2], texto: d[3], color: d[4] }));
+
+  let MSGS = [], modo = "demo", ultimoId = null;
+
+  async function loadMsgs() {
+    const mios = misMensajes();
+    if (!CFG.ENDPOINT) { modo = "demo"; MSGS = DEMO.concat(mios); }
+    else {
+      try {
+        const u = new URL(CFG.ENDPOINT); u.searchParams.set("accion", "mensajes");
+        const j = await (await fetch(u.toString())).json();
+        const srv = j.mensajes || [];
+        const ids = new Set(srv.map((m) => m.id));
+        MSGS = srv.concat(mios.filter((m) => !ids.has(m.id))); // los míos recién enviados aparecen enseguida
+        modo = "real";
+      } catch (e) { MSGS = mios; modo = "sin conexión"; }
+    }
+    MSGS.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+    const tiendas = [...new Set(MSGS.map((m) => m.tienda).filter(Boolean))].sort();
+    const f = $("#filtro"), v = f.value;
+    f.innerHTML = `<option value="">Todas las tiendas</option>` + tiendas.map((t) => `<option>${esc(t)}</option>`).join("");
+    f.value = tiendas.includes(v) ? v : "";
+    drawTree(); drawList();
+    $("#modo").textContent = modo === "demo" ? "Modo demo: los mensajes de ejemplo y los tuyos se ven solo en este celular. Cuando se conecte la planilla, todos verán el mismo árbol." : modo === "sin conexión" ? "Sin conexión: mostramos solo tus mensajes." : "";
+  }
+  $("#filtro").onchange = () => { drawTree(); drawList(); };
+  const visibles = () => { const t = $("#filtro").value; return MSGS.filter((m) => !t || m.tienda === t); };
+
+  // Lugares para las esferas dentro del árbol (siempre los mismos)
+  const TIERS = [[200, 58, 300, 175, 100, 175], [200, 125, 325, 290, 75, 290], [200, 220, 352, 420, 48, 420]];
+  const inTri = (px, py, t) => { const [x1, y1, x2, y2, x3, y3] = t; const d = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1), e = (x3 - x2) * (py - y2) - (y3 - y2) * (px - x2), f = (x1 - x3) * (py - y3) - (y1 - y3) * (px - x3); return (d >= 0 && e >= 0 && f >= 0) || (d <= 0 && e <= 0 && f <= 0); };
+  const SLOTS = (() => {
+    const r = rng(77), pts = [];
+    for (let k = 0; k < 6000 && pts.length < 95; k++) {
+      const px = 60 + r() * 280, py = 85 + r() * 320;
+      if (!TIERS.some((t) => inTri(px, py + 12, t) && inTri(px, py - 6, t))) continue;
+      if (pts.some((p) => (p[0] - px) ** 2 + (p[1] - py) ** 2 < 21 * 21)) continue;
+      pts.push([px, py]);
+    }
+    return pts;
+  })();
+
+  function drawTree() {
+    const list = visibles();
+    const shown = list.slice(-SLOTS.length);
+    const mios = new Set(misMensajes().map((m) => m.id));
+    let s = `<defs>
+      <radialGradient id="gTree" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#2f8a5a"/><stop offset="1" stop-color="#155234"/></radialGradient>
+      <radialGradient id="shine" cx="35%" cy="30%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>`;
+    // regalos y tronco
+    s += `<rect x="182" y="420" width="36" height="46" fill="#5a3a22"/>`;
+    s += `<g><rect x="96" y="440" width="58" height="48" rx="4" fill="#e23b3b"/><rect x="121" y="440" width="8" height="48" fill="#d8b25e"/><rect x="96" y="458" width="58" height="8" fill="#d8b25e"/></g>`;
+    s += `<g><rect x="236" y="450" width="70" height="40" rx="4" fill="#d8b25e"/><rect x="267" y="450" width="8" height="40" fill="#e23b3b"/><rect x="236" y="465" width="70" height="8" fill="#e23b3b"/></g>`;
+    s += `<g><rect x="160" y="462" width="46" height="30" rx="4" fill="#3fa7b5"/><rect x="179" y="462" width="7" height="30" fill="#fff"/></g>`;
+    s += `<ellipse cx="200" cy="500" rx="170" ry="16" fill="rgba(255,255,255,.12)"/>`;
+    // copas
+    TIERS.slice().reverse().forEach((t) => { s += `<polygon points="${t[0]},${t[1]} ${t[2]},${t[3]} ${t[4]},${t[5]}" fill="url(#gTree)" stroke="#124a2f" stroke-width="2" stroke-linejoin="round"/>`; });
+    // guirnaldas con luces
+    const garlands = [[118, 165, 282, 140], [96, 275, 300, 245], [70, 405, 330, 375]];
+    garlands.forEach(([x1, y1, x2, y2], gi) => {
+      s += `<path d="M${x1} ${y1} Q200 ${(y1 + y2) / 2 + 26} ${x2} ${y2}" fill="none" stroke="#d8b25e" stroke-width="2.5" opacity=".8"/>`;
+      for (let i = 1; i < 9; i++) {
+        const tt = i / 9, mx = 200, my = (y1 + y2) / 2 + 26;
+        const lx = (1 - tt) ** 2 * x1 + 2 * (1 - tt) * tt * mx + tt ** 2 * x2, ly = (1 - tt) ** 2 * y1 + 2 * (1 - tt) * tt * my + tt ** 2 * y2;
+        s += `<circle class="light" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.6" fill="${["#fff6c2", "#ffd36b", "#ff8a8a", "#9ff0ff"][(i + gi) % 4]}" style="animation-delay:${((i * 0.37 + gi * 0.5) % 1.6).toFixed(2)}s"/>`;
+      }
+    });
+    // estrella
+    const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, rad = i % 2 ? r : R; return `${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`; }).join(" ");
+    s += `<polygon class="star" points="${star(200, 46, 26, 11)}" fill="#f3d58b" stroke="#d8b25e" stroke-width="2"/>`;
+    // esferas
+    shown.forEach((m, i) => {
+      const [px, py] = SLOTS[i];
+      const col = COLORES[m.color] || COLORES.rojo;
+      const cls = "orn" + (m.id === ultimoId ? " new" : "") + (mios.has(m.id) ? " mine" : "");
+      s += `<g class="${cls}" data-id="${esc(m.id)}" tabindex="0" role="button" aria-label="Mensaje de ${esc(m.nombre)}">
+        <line x1="${px.toFixed(1)}" y1="${(py - 14).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(py - 9).toFixed(1)}" stroke="#d8b25e" stroke-width="1"/>
+        <rect x="${(px - 3).toFixed(1)}" y="${(py - 11).toFixed(1)}" width="6" height="4" rx="1" fill="#b99545"/>
+        <circle class="ball" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8.5" fill="${col}"/>
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8.5" fill="url(#shine)"/>
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="transparent"/>
+      </g>`;
+    });
+    $("#tree").innerHTML = s;
+    $$("#tree .orn").forEach((g) => { g.onclick = () => openMsg(g.dataset.id); g.onkeydown = (e) => { if (e.key === "Enter") openMsg(g.dataset.id); }; });
+    const n = list.length;
+    $("#tree-count").textContent = n ? `🎄 ${n} mensaje${n === 1 ? "" : "s"} colgado${n === 1 ? "" : "s"}${n > SLOTS.length ? ` · en el árbol se ven los ${SLOTS.length} más recientes` : ""}` : "El árbol está esperando el primer mensaje ✨";
+    ultimoId = null;
+  }
+
+  function drawList() {
+    const list = visibles().slice().reverse();
+    $("#msgs").innerHTML = list.map((m) => `<div class="msg" data-id="${esc(m.id)}" style="--c:${COLORES[m.color] || COLORES.rojo}"><p>“${esc(m.texto)}”</p><small>De <b>${esc(m.nombre)}</b> · ${esc(m.tienda)} → para ${esc(m.para || "todo el equipo")}</small></div>`).join("") || `<p class="fine">Todavía no hay mensajes. ¡Sé el primero!</p>`;
+    $$("#msgs .msg").forEach((d) => (d.onclick = () => openMsg(d.dataset.id)));
+  }
+
+  function openMsg(id) {
+    const m = MSGS.find((x) => x.id === id); if (!m) return;
+    $("#read-body").innerHTML = `<div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
+      <p class="para">Para: ${esc(m.para || "Todo el equipo")}</p>
+      <p class="texto">“${esc(m.texto)}”</p>
+      <p class="de">${esc(m.nombre)}</p><p class="tienda">${esc(m.tienda)}</p>`;
+    $("#m-read").hidden = false;
+  }
+
+  // ---------------- Formulario ----------------
+  let colorSel = "rojo";
+  $("#colors").innerHTML = Object.entries(COLORES).map(([k, v]) => `<button type="button" data-c="${k}" style="background:${v}" aria-label="${k}" class="${k === colorSel ? "on" : ""}"></button>`).join("");
+  $$("#colors button").forEach((b) => (b.onclick = () => { colorSel = b.dataset.c; $$("#colors button").forEach((x) => x.classList.toggle("on", x === b)); }));
+  $("#ideas").innerHTML = IDEAS.map((t) => `<button type="button">${esc(t)}</button>`).join("");
+  $$("#ideas button").forEach((b) => (b.onclick = () => { $("#f-texto").value = b.textContent; $("#f-cnt").textContent = b.textContent.length; }));
+  $("#f-texto").oninput = () => ($("#f-cnt").textContent = $("#f-texto").value.length);
+  $("#btn-escribir").onclick = () => {
+    $("#f-nombre").value = localStorage.getItem("nav_nombre") || "";
+    $("#f-tienda").value = $("#f-tienda").value || $("#tienda").value || "";
+    $("#f-err").hidden = true; $("#m-form").hidden = false;
+  };
+  $$("[data-close]").forEach((b) => (b.onclick = () => (b.closest(".modal").hidden = true)));
+  $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; }));
+
+  $("#f-msg").onsubmit = (e) => {
+    e.preventDefault();
+    const m = {
+      id: Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4),
+      fecha: new Date().toISOString(),
+      nombre: $("#f-nombre").value.trim(), tienda: $("#f-tienda").value.trim(),
+      para: $("#f-para").value.trim() || "Todo el equipo",
+      texto: $("#f-texto").value.trim().replace(/\s+/g, " "), color: colorSel
+    };
+    const bajo = (m.texto + " " + m.para + " " + m.nombre).toLowerCase();
+    if (PALABRAS_NO.some((p) => bajo.includes(p))) { $("#f-err").textContent = "Usemos mensajes lindos 💛 Revisá el texto, por favor."; $("#f-err").hidden = false; return; }
+    if (m.texto.length < 3) return;
+    localStorage.setItem("nav_nombre", m.nombre);
+    localStorage.setItem(KEY_MIOS, JSON.stringify(misMensajes().concat(m)));
+    if (CFG.ENDPOINT) fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ accion: "mensaje" }, m)) }).catch(() => {});
+    $("#m-form").hidden = true; $("#f-texto").value = ""; $("#f-para").value = ""; $("#f-cnt").textContent = 0;
+    ultimoId = m.id; $("#filtro").value = "";
+    loadMsgs().then(() => { toast("🎄 ¡Tu mensaje ya cuelga del árbol!"); $("#tree").scrollIntoView({ behavior: "smooth", block: "center" }); });
+  };
+  setInterval(() => { if (!$("#v-arbol").hidden && CFG.ENDPOINT && $("#m-form").hidden) loadMsgs(); }, 60000);
+
+  // ---------------- Arranque ----------------
+  buildThumbs();
+  setTab(location.hash === "#arbol" ? "arbol" : "marcos");
+})();
