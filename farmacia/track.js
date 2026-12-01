@@ -63,7 +63,7 @@
     return f(start) + " al " + f(e);
   }
 
-  // Puntaje semanal de una persona = suma del MEJOR puntaje de cada misión jugada en esa semana (máx. 400).
+  // Puntaje semanal de una persona = suma del MEJOR puntaje de cada misión jugada en esa semana (5 misiones x 100 + challenge semanal 50 = máx. 550).
   // Desempate: quien llegó primero a ese puntaje.
   function weeklyRanking(events, start) {
     const s = start.getTime(), e = s + 7 * 864e5;
@@ -124,12 +124,17 @@
           if (t > now) t = ws + Math.floor(rnd() * Math.max(1, now - ws));
           const base = { id, nombre, tienda, rol, origen: rnd() > 0.3 ? "qr" : "directo" };
           out.push(Object.assign({}, base, { fecha: new Date(t).toISOString(), evento: "ingreso", mision: "", puntaje: "" }));
-          ["m1", "m2", "m3", "m4"].forEach((m, k) => {
+          ["m1", "m2", "m3", "m4", "m5"].forEach((m, k) => {
             if (rnd() < 0.75 - k * 0.08) {
               const pts = Math.min(100, Math.round(40 + rnd() * 60 * (0.6 + actividad * 0.4)));
               out.push(Object.assign({}, base, { fecha: new Date(t + (k + 1) * 120000).toISOString(), evento: "mision_fin", mision: m, puntaje: pts }));
             }
           });
+          if (rnd() < 0.3 * actividad) {
+            const f = new Date(t + 900000).toISOString();
+            out.push(Object.assign({}, base, { fecha: f, evento: "foto", mision: rnd() > 0.5 ? "conductas" : "pilares", puntaje: "" }));
+            out.push(Object.assign({}, base, { fecha: f, evento: "mision_fin", mision: "ch", puntaje: 50 }));
+          }
         }
       }
     });

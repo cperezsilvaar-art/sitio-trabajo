@@ -25,13 +25,13 @@ function hoja_() {
 // El juego envía cada evento acá.
 function doPost(e) {
   const ev = JSON.parse(e.postData.contents || "{}");
-  const permitidos = ["registro", "ingreso", "mision_inicio", "mision_fin", "completo", "compartir"];
+  const permitidos = ["registro", "ingreso", "mision_inicio", "mision_fin", "completo", "compartir", "foto"];
   if (permitidos.indexOf(ev.evento) < 0) return json_({ ok: false });
   const lim = (v, n) => String(v == null ? "" : v).slice(0, n);
   hoja_().appendRow([
     new Date(),            // la fecha la pone el servidor
     lim(ev.id, 20), lim(ev.nombre, 60), lim(ev.tienda, 40), lim(ev.rol, 40),
-    lim(ev.origen, 10), lim(ev.evento, 20), lim(ev.mision, 4),
+    lim(ev.origen, 10), lim(ev.evento, 20), lim(ev.mision, 10),
     ev.puntaje === "" ? "" : Math.max(0, Math.min(100, Number(ev.puntaje) || 0))
   ]);
   return json_({ ok: true });

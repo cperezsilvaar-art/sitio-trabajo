@@ -189,3 +189,45 @@ h1,h2,h3{margin:0}
 .toast{animation:none}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,199,44,.0)}50%{box-shadow:0 0 0 6px rgba(255,199,44,.8)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Challenge semanal ===== */
+.challenge{background:linear-gradient(135deg,#ff7a18,#d1477a);color:#fff;position:relative;overflow:hidden}
+.challenge .ch-top{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.challenge .ch-top span:last-child{background:rgba(255,255,255,.25);padding:3px 8px;border-radius:99px;letter-spacing:0}
+.challenge h3{font-size:1.15rem;margin:10px 0 4px;line-height:1.3}
+.challenge .ref{font-size:.8rem;opacity:.9;margin:0 0 12px}
+.challenge .btn{background:#fff;color:#c2185b;width:100%}
+.challenge.done .btn{background:rgba(255,255,255,.25);color:#fff}
+.ch-banner{background:#fff3e0;border-left:4px solid #ff7a18;padding:8px 12px;border-radius:8px;font-size:.85rem;margin:10px 0 0}
+
+/* ===== Botón foto en el mapa ===== */
+.photo-cta{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:2px dashed #c4c9e4;background:#fff;border-radius:var(--r);padding:14px 16px;font-size:1.8rem;cursor:pointer;font-family:inherit;color:var(--ink);text-align:left}
+.photo-cta b{display:block;font-size:1rem} .photo-cta small{font-size:.78rem;color:var(--muted)}
+
+/* ===== Rompecabezas ===== */
+.m5bg{background:#c2185b}
+.puzzle{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--navy);padding:3px;border-radius:12px;margin-top:10px;aspect-ratio:1;position:relative;touch-action:manipulation}
+.piece{border-radius:4px;background-size:300% 300%;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative}
+.piece.sel{transform:scale(.92);box-shadow:0 0 0 4px var(--yellow);z-index:2}
+.piece.ok::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(74,222,128,.7)}
+.puzzle.solved{gap:0;padding:0;transition:.4s}
+.puzzle.solved .piece{border-radius:0}
+.puzzle.solved .piece::after{display:none}
+.puzzle .peek{position:absolute;inset:0;border-radius:12px;background-size:cover;z-index:5}
+
+/* ===== Foto con marco ===== */
+.fotobg{background:linear-gradient(90deg,var(--navy),#c2185b)}
+.tabs-mini.light{margin-top:14px}
+.tabs-mini.light button{background:#e4e7f4;color:var(--navy)}
+.tabs-mini.light button.on{background:var(--navy);color:#fff}
+.stage{position:relative;width:100%;aspect-ratio:4/5;margin-top:12px;border-radius:14px;overflow:hidden;background:#0d1040}
+.stage video{position:absolute;left:3.7%;top:17.04%;width:92.6%;height:63.7%;object-fit:cover;transform:scaleX(-1)}
+.stage video.back{transform:none}
+.stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:900;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+.cam-msg{position:absolute;left:10%;right:10%;top:40%;color:#fff;text-align:center;font-size:.9rem;background:rgba(0,0,0,.45);padding:10px;border-radius:10px}
+.foto-actions{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:16px}
+.foto-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-width:56px}
+.shutter{width:74px;height:74px;border-radius:50%;border:5px solid var(--navy);background:var(--yellow);cursor:pointer;box-shadow:0 0 0 4px #fff inset}
+.shutter:active{transform:scale(.92)}
+.photo-cta small{display:block;line-height:1.3;margin-top:2px}

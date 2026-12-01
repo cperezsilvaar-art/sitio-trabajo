@@ -13,11 +13,19 @@ La infografía de Operaciones convertida en un juego para el celular. Se entra e
 | 3 · La góndola perfecta | Estándar comercial | Encontrar 5 errores en una góndola (hueco "0", sin precio, mal frenteo, fuera de planograma, oferta vencida). Cambian de lugar en cada partida. |
 | 4 · Levantá la tienda | 5 pilares de la operación | Cada pilar bien elegido levanta una columna del templo "Operación excelente". |
 
-Cada misión da hasta 100 puntos (400 en total) y de 1 a 3 estrellas. Al completar las 4 se ilumina la ecuación "Servicio + Estándar operacional + Estándar comercial + 5 pilares = La farmacia que queremos" y aparece un certificado para compartir.
+| 5 · Rompecabezas | 5 conductas / 5 pilares | Armar el póster de las 5 conductas o de los 5 pilares intercambiando piezas. Menos movimientos, más puntos. |
+
+### 🔥 Challenge de la semana (+50 pts)
+Cada semana aparece una acción real para hacer en la tienda, ligada a una conducta o a un pilar. Por ejemplo: "Llamá por su nombre a 3 clientes" o "Revisá los 0 de tu sección". Para cumplirlo, la persona se saca una foto con el marco y suma 50 puntos al ranking semanal. Hay 9 challenges que rotan solos.
+
+### 📸 Foto con marco
+El marco dice **"YO APLICO LAS 5 CONDUCTAS"** o **"YO APLICO LOS 5 PILARES"**, con los 5 ítems abajo y el nombre y la tienda al pie. Se ofrece al terminar las misiones 1, 4 y 5, en el challenge y desde el botón "Sacate la foto" del inicio. Usa la cámara del celular (o una foto de la galería), y la imagen se guarda o se comparte por WhatsApp o Instagram. **Las fotos no se suben a ningún lado**: quedan en el celular de cada persona. Solo se registra que se sacó una foto.
+
+Cada misión da hasta 100 puntos, y con el challenge el máximo semanal es 550. Al completar las misiones se ilumina la ecuación "Servicio + Estándar operacional + Estándar comercial + 5 pilares = La farmacia que queremos" y aparece un certificado para compartir.
 
 ## Ganador/a de la semana
 - La semana va de **lunes a domingo**. El lunes el ranking arranca de cero.
-- Puntaje semanal = la suma del **mejor resultado de cada misión** jugado esa semana (máx. 400). Así rejugar sirve para mejorar, pero no gana quien juega más veces.
+- Puntaje semanal = la suma del **mejor resultado de cada misión** jugado esa semana (5 x 100 + challenge 50 = máx. 550). Así rejugar sirve para mejorar, pero no gana quien juega más veces.
 - **Empate:** gana quien llegó primero a ese puntaje.
 - En el juego se ve quién va ganando, el top 8 de personas y tiendas, y la cuenta regresiva al cierre.
 - En el panel: el ganador de la semana, el **historial de ganadores** y el botón **Generar reconocimiento** (diploma listo para imprimir).

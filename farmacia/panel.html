@@ -95,7 +95,7 @@ tr:first-child td .pos{background:var(--yellow);color:var(--navy)}
   <div class="grid g2">
     <div class="card">
       <h2>🏆 Ranking de la semana</h2>
-      <p class="sub">Puntaje semanal = suma del mejor resultado en cada misión (máx. 400). Empate: gana quien llegó primero.</p>
+      <p class="sub">Puntaje semanal = suma del mejor resultado en cada misión (5 misiones x 100 + challenge 50 = máx. 550). Empate: gana quien llegó primero.</p>
       <table><thead><tr><th>#</th><th>Persona</th><th>Tienda</th><th class="num">Partidas</th><th class="num">Puntos</th></tr></thead><tbody id="t-rank"></tbody></table>
     </div>
     <div class="card">
@@ -149,7 +149,7 @@ tr:first-child td .pos{background:var(--yellow);color:var(--navy)}
   const $ = s => document.querySelector(s);
   const T = window.FarmaTrack, CFG = window.FARMA_CONFIG;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const MIS = {m1:"1 · Conductas de servicio", m2:"2 · Estándar operacional", m3:"3 · Estándar comercial", m4:"4 · 5 pilares"};
+  const MIS = {m1:"1 · Conductas de servicio", m2:"2 · Estándar operacional", m3:"3 · Estándar comercial", m4:"4 · 5 pilares", m5:"5 · Rompecabezas", ch:"🔥 Challenge (foto)"};
   let EV = [], modo = "demo";
 
   async function load(){
@@ -219,11 +219,12 @@ tr:first-child td .pos{background:var(--yellow);color:var(--navy)}
     const personas = new Set(ingresos.map(x => x.id)).size;
     const tiendas = new Set(ingresos.map(x => x.tienda)).size;
     const fin = evW.filter(x => x.evento === "mision_fin");
+    const finM = fin.filter(x => x.mision !== "ch");
     const qr = ingresos.filter(x => x.origen === "qr").length;
-    const prom = fin.length ? Math.round(fin.reduce((a,b)=>a+Number(b.puntaje||0),0)/fin.length) : 0;
+    const prom = finM.length ? Math.round(finM.reduce((a,b)=>a+Number(b.puntaje||0),0)/finM.length) : 0;
     $("#kpis").innerHTML = [
       ["Ingresos", ingresos.length], ["Personas únicas", personas], ["Tiendas activas", tiendas],
-      ["Misiones jugadas", fin.length], ["Puntaje promedio", prom], ["Entraron por QR", ingresos.length ? Math.round(qr/ingresos.length*100) + "%" : "—"]
+      ["Misiones jugadas", finM.length], ["Fotos con marco", evW.filter(x => x.evento === "foto").length], ["Challenges cumplidos", fin.filter(x => x.mision === "ch").length], ["Puntaje promedio", prom], ["Entraron por QR", ingresos.length ? Math.round(qr/ingresos.length*100) + "%" : "—"]
     ].map(([l,v]) => `<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join("");
 
     // Ranking
@@ -324,7 +325,7 @@ tr:first-child td .pos{background:var(--yellow);color:var(--navy)}
       <p>La farmacia que queremos · semana del ${T.weekLabel(ws)}</p>
       <div class="n">${esc(g.nombre)}</div>
       <p>${esc(g.tienda)} · ${esc(g.rol||"")}</p>
-      <p>Por vivir el servicio, el estándar operacional, el estándar comercial y los 5 pilares: <b>${g.puntos} / 400 puntos</b>.</p>
+      <p>Por vivir el servicio, el estándar operacional, el estándar comercial y los 5 pilares: <b>${g.puntos} / 550 puntos</b>.</p>
       <p class="claim">¡Para brindar <b>bienestar, salud y belleza</b> a nuestros clientes!</p>
     </div><script>setTimeout(()=>print(),400)<\/script></body></html>`);
     w.document.close();

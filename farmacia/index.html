@@ -42,7 +42,7 @@
       <p class="hello">Hola, <b id="u-nombre"></b> 👋</p>
       <p class="store" id="u-tienda"></p>
     </div>
-    <div class="score-pill"><span>⭐</span><b id="u-puntos">0</b><small>/400</small></div>
+    <div class="score-pill"><span>⭐</span><b id="u-puntos">0</b><small>/550</small></div>
   </header>
 
   <div class="progress-wrap">
@@ -50,7 +50,11 @@
     <p id="prog-text" class="muted small"></p>
   </div>
 
+  <div class="card challenge" id="challenge"></div>
+
   <div class="missions" id="missions"></div>
+
+  <button class="photo-cta" id="btn-fotobooth">📸 <span><b>Sacate la foto</b><small>Marco “Yo aplico las 5 conductas / los 5 pilares”</small></span></button>
 
   <div class="equation" id="equation">
     <span data-m="m1">Servicio</span><i>+</i>
@@ -150,6 +154,52 @@
   <div class="pilares" id="m4-opts"></div>
 </section>
 
+<!-- ============ MISIÓN 5: ROMPECABEZAS ============ -->
+<section id="s-m5" class="screen game" hidden>
+  <header class="gamebar m5bg">
+    <button class="back" data-back>←</button>
+    <div><small>Misión 5 · Rompecabezas</small><b id="m5-title">Armá el póster</b></div>
+    <div class="gscore"><b id="m5-pts">100</b> pts</div>
+  </header>
+  <div class="m3-hud">
+    <span>🔀 Movimientos: <b id="m5-moves">0</b></span>
+    <span>⏱ <b id="m5-time">0</b>s</span>
+  </div>
+  <p class="muted center small">Tocá dos piezas para intercambiarlas. ¡Menos movimientos, más puntos!</p>
+  <div class="puzzle" id="m5-board"></div>
+  <p class="center"><button class="btn ghost small" id="m5-peek">👀 Ver modelo (mantené apretado · +3 s)</button></p>
+</section>
+
+<!-- ============ FOTO CON MARCO ============ -->
+<section id="s-foto" class="screen game" hidden>
+  <header class="gamebar fotobg">
+    <button class="back" data-back>←</button>
+    <div><small>Mostrá cómo lo aplicás</small><b>Sacate la foto 📸</b></div>
+  </header>
+  <div class="tabs-mini light" id="foto-tipo">
+    <button data-marco="conductas" class="on">Yo aplico las 5 conductas</button>
+    <button data-marco="pilares">Yo aplico los 5 pilares</button>
+  </div>
+  <p id="foto-ch" class="ch-banner" hidden></p>
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <img id="foto-res" alt="Tu foto con el marco" hidden>
+    <canvas id="marco"></canvas>
+    <div class="count" id="count" hidden></div>
+    <div class="cam-msg" id="cam-msg" hidden></div>
+  </div>
+  <div class="foto-actions" id="foto-live">
+    <button class="btn ghost" id="btn-flip" title="Cambiar cámara">🔄</button>
+    <button class="shutter" id="btn-shot" aria-label="Sacar foto"></button>
+    <label class="btn ghost" title="Elegir de la galería">🖼<input type="file" accept="image/*" id="foto-file" hidden></label>
+  </div>
+  <div class="foto-actions" id="foto-done" hidden>
+    <button class="btn ghost" id="btn-otra">↺ Otra</button>
+    <button class="btn ghost" id="btn-bajar">⬇ Guardar</button>
+    <button class="btn primary" id="btn-comp">Compartir</button>
+  </div>
+</section>
+
 <!-- ============ RESULTADO DE MISIÓN ============ -->
 <div class="modal" id="modal" hidden>
   <div class="modal-card">
@@ -170,7 +220,7 @@
     <p class="cert-name" id="c-nombre"></p>
     <p class="muted" id="c-tienda"></p>
     <div class="cert-stars" id="c-stars"></div>
-    <p class="cert-pts"><b id="c-pts"></b> / 400 puntos</p>
+    <p class="cert-pts"><b id="c-pts"></b> / 550 puntos</p>
     <p class="cert-claim">¡Para brindar <b>bienestar, salud y belleza</b> a nuestros clientes!</p>
   </div>
   <div class="center col-gap">

@@ -81,8 +81,10 @@
     { id: "m1", n: 1, t: "5 conductas de servicio", s: "¿Qué conducta es? 8 situaciones reales.", c: "var(--m1)" },
     { id: "m2", n: 2, t: "Estándar operacional", s: "¿Está listo para el cliente? Deslizá y decidí.", c: "var(--m2)" },
     { id: "m3", n: 3, t: "Estándar comercial", s: "La góndola perfecta: encontrá los 5 errores.", c: "var(--m3)" },
-    { id: "m4", n: 4, t: "5 pilares de la operación", s: "Levantá la tienda pilar por pilar.", c: "var(--m4)" }
+    { id: "m4", n: 4, t: "5 pilares de la operación", s: "Levantá la tienda pilar por pilar.", c: "var(--m4)" },
+    { id: "m5", n: 5, t: "Rompecabezas", s: "Armá el póster de las 5 conductas o los 5 pilares.", c: "#c2185b" }
   ];
+  const MAX_PTS = 550; // 5 misiones x 100 + challenge semanal 50
 
   // ====================== ESTADO ======================
   const getProg = () => { try { return JSON.parse(localStorage.getItem(KEY_PROG)) || {}; } catch { return {}; } };
@@ -143,11 +145,12 @@
     const prog = getProg();
     $("#u-nombre").textContent = u.nombre.split(" ")[0];
     $("#u-tienda").textContent = "📍 " + u.tienda + " · " + u.rol;
-    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0);
+    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0) + (chDone() ? 50 : 0);
     const hechas = MISIONES.filter((m) => prog[m.id]).length;
+    const NM = MISIONES.length;
     $("#u-puntos").textContent = total;
-    $("#prog-bar").style.width = (hechas / 4) * 100 + "%";
-    $("#prog-text").textContent = hechas === 4 ? "¡Completaste todas las misiones! Podés rejugar para mejorar tu puntaje de la semana." : `${hechas} de 4 misiones completadas`;
+    $("#prog-bar").style.width = (hechas / NM) * 100 + "%";
+    $("#prog-text").textContent = hechas === NM ? "¡Completaste todas las misiones! Podés rejugar para mejorar tu puntaje de la semana." : `${hechas} de ${NM} misiones completadas`;
 
     $("#missions").innerHTML = MISIONES.map((m) => {
       const p = prog[m.id];
@@ -161,9 +164,10 @@
     $$("[data-go]").forEach((b) => (b.onclick = () => startMission(b.dataset.go)));
 
     $$("#equation span").forEach((s) => s.classList.toggle("on", !!prog[s.dataset.m]));
-    $("#eq-result").classList.toggle("on", hechas === 4);
-    $("#eq-result").onclick = hechas === 4 ? goFinal : null;
-    $("#eq-result").style.cursor = hechas === 4 ? "pointer" : "default";
+    $("#eq-result").classList.toggle("on", hechas === NM);
+    $("#eq-result").onclick = hechas === NM ? goFinal : null;
+    $("#eq-result").style.cursor = hechas === NM ? "pointer" : "default";
+    renderChallenge();
 
     show("s-mapa");
     renderSemana();
@@ -200,7 +204,7 @@
         : `<li class="${x.tienda === me.tienda ? "me" : ""}"><span>${esc(x.tienda)}<br><small>${x.personas} jugador${x.personas === 1 ? "" : "es"}</small></span><span class="rk-pts">${x.puntos}</span></li>`
     ).join("") || `<li>Sin partidas esta semana</li>`;
     const pos = rkData.personas.findIndex((p) => p.id === me.id);
-    let note = `Semana del ${T.weekLabel(T.weekStart())}. Tu puntaje semanal = la suma de tu mejor resultado en cada misión (máx. 400). Empate: gana quien llegó primero.`;
+    let note = `Semana del ${T.weekLabel(T.weekStart())}. Tu puntaje semanal = la suma de tu mejor resultado en cada misión (5 misiones x 100 + challenge 50 = máx. 550). Empate: gana quien llegó primero.`;
     if (pos >= 0) note = `Estás en el puesto #${pos + 1}. ` + note;
     if (rkModo === "demo") note += " · Modo demo: incluye jugadores de ejemplo.";
     $("#ranking-note").textContent = note;
@@ -210,7 +214,7 @@
   // ====================== MISIONES: común ======================
   function startMission(id) {
     T.track("mision_inicio", { mision: id });
-    ({ m1: startM1, m2: startM2, m3: startM3, m4: startM4 })[id]();
+    ({ m1: startM1, m2: startM2, m3: startM3, m4: startM4, m5: startM5 })[id]();
   }
 
   function finishMission(id, pts, extraBody) {
@@ -223,14 +227,17 @@
     saveProg(prog);
     T.track("mision_fin", { mision: id, puntaje: pts });
     const all = MISIONES.every((m) => prog[m.id]);
-    if (all && !prev && MISIONES.filter((m) => getProg()[m.id]).length === 4) T.track("completo");
+    if (all && !prev) T.track("completo");
     const m = MISIONES.find((x) => x.id === id);
+    const marco = id === "m1" ? "conductas" : id === "m4" ? "pilares" : id === "m5" ? lastPoster : null;
+    const fotoBody = marco ? `<div class="rule">📸 <b>¡Ahora sacate la foto!</b> Con el marco “Yo aplico ${marco === "conductas" ? "las 5 conductas" : "los 5 pilares"}”.</div>` : "";
     modal({
       icon: stars === 3 ? "🏆" : stars === 2 ? "🎉" : "💪",
       title: `${m.t}: ${pts} pts`,
-      body: `<div class="big-stars">${starStr(stars)}</div>${record && prev ? "<p><b>¡Nuevo récord personal!</b></p>" : ""}${extraBody || ""}`,
+      body: `<div class="big-stars">${starStr(stars)}</div>${record && prev ? "<p><b>¡Nuevo récord personal!</b></p>" : ""}${extraBody || ""}${fotoBody}`,
       actions: [
         { label: "Reintentar", cls: "ghost", fn: () => startMission(id) },
+        ...(marco ? [{ label: "📸 Sacate la foto", cls: "ghost", fn: () => openFoto(marco) }] : []),
         { label: all ? "Ver mi logro ⭐" : "Siguiente misión →", fn: () => (all ? goFinal() : goMapa()) }
       ]
     });
@@ -240,7 +247,7 @@
     $(el).innerHTML = Array.from({ length: n }, (_, i) => `<span class="${res[i] === true ? "ok" : res[i] === false ? "bad" : i === cur ? "cur" : ""}"></span>`).join("");
   }
 
-  $$("[data-back]").forEach((b) => (b.onclick = () => { stopAll(); goMapa(); }));
+  $$("[data-back]").forEach((b) => (b.onclick = () => { stopAll(); stopCam(); goMapa(); }));
   let timers = [];
   function stopAll() { timers.forEach((t) => { clearInterval(t); clearTimeout(t); cancelAnimationFrame(t); }); timers = []; }
 
@@ -445,10 +452,277 @@
     show("s-m4");
   }
 
+  // ====================== CHALLENGE SEMANAL ======================
+  const CHALLENGES = [
+    { marco: "conductas", ref: "Conducta 1 · Soy cercano con el cliente", t: "Saludá con una sonrisa y contacto visual a cada cliente que entre en tu turno." },
+    { marco: "pilares", ref: "Pilar · Sobrevuelo diario", t: "Hacé el sobrevuelo completo al abrir: piso, góndolas, cajas, depósito y baños." },
+    { marco: "conductas", ref: "Conducta 4 · Personalizo el trato", t: "Llamá por su nombre a 3 clientes y contales una oferta que les interese." },
+    { marco: "pilares", ref: "Pilar · Validación de ceros", t: "Revisá los “0” de tu sección: reponé, pedí o corregí el stock. ¡Ningún cero sin gestión!" },
+    { marco: "conductas", ref: "Conducta 2 · Actúo con agilidad", t: "Cero colas: cuando veas clientes esperando, reaccioná de inmediato." },
+    { marco: "pilares", ref: "Pilar · Check list de planogramas", t: "Dejá tu góndola perfecta: frenteo, surtido completo y precio correcto en cada producto." },
+    { marco: "conductas", ref: "Conducta 5 · Deleite al cliente", t: "Conseguí un “gracias” sorprendiendo a un cliente con algo simple y efectivo." },
+    { marco: "pilares", ref: "Pilar · ADT · Asignación de tareas", t: "Arrancá el turno con cada colaborador sabiendo qué hacer, dónde y para cuándo." },
+    { marco: "conductas", ref: "Conducta 3 · Brindo soluciones", t: "Si falta un producto, nunca un “no hay”: ofrecé siempre un sustituto." }
+  ];
+  const weekKey = () => "ftd_ch_" + T.weekStart().toISOString().slice(0, 10);
+  const chOfWeek = () => CHALLENGES[Math.floor(T.weekStart().getTime() / (7 * 864e5)) % CHALLENGES.length];
+  const chDone = () => !!localStorage.getItem(weekKey());
+  function renderChallenge() {
+    const ch = chOfWeek(), done = chDone();
+    const el = $("#challenge");
+    el.classList.toggle("done", done);
+    el.innerHTML = `<div class="ch-top"><span>🔥 Challenge de la semana</span><span>${done ? "✓ Cumplido" : "+50 pts"}</span></div>
+      <h3>${esc(ch.t)}</h3><p class="ref">${esc(ch.ref)} · Hacelo en tu tienda y demostralo con una foto.</p>
+      <button class="btn">${done ? "📸 Sacarme otra foto" : "¡Lo hice! Sacate la foto 📸"}</button>`;
+    el.querySelector("button").onclick = () => openFoto(ch.marco, !done);
+  }
+
+  // ====================== M5: ROMPECABEZAS ======================
+  const COLS5 = ["#3b8fd9", "#4b4fa6", "#6f4fb0", "#d1477a", "#b3306e"];
+  const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  let lastPoster = "conductas";
+  function drawPoster(tipo, S) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = S;
+    const x = cv.getContext("2d"), u = S / 600;
+    const font = (w, px) => `${w} ${Math.round(px * u)}px ${FONT}`;
+    x.fillStyle = "#191E62"; x.fillRect(0, 0, S, S);
+    x.textAlign = "center";
+    if (tipo === "conductas") {
+      x.fillStyle = "#FFC72C"; x.font = font(900, 40); x.fillText("5 CONDUCTAS", S / 2, 62 * u);
+      x.fillStyle = "#fff"; x.font = font(600, 18); x.fillText("En Farmatodo estamos para servir", S / 2, 92 * u);
+      const labels = [["Soy", "cercano"], ["Actúo con", "agilidad"], ["Brindo", "soluciones"], ["Personalizo", "el trato"], ["Deleite al", "cliente"]];
+      const w = 104 * u, gap = 9 * u, x0 = (S - (5 * w + 4 * gap)) / 2;
+      labels.forEach((l, i) => {
+        const cx = x0 + i * (w + gap);
+        x.fillStyle = COLS5[i]; roundRect(x, cx, 118 * u, w, 400 * u, 14 * u); x.fill();
+        x.fillStyle = "#fff"; x.font = font(900, 78); x.fillText(String(i + 1), cx + w / 2, 214 * u);
+        x.font = font(800, 15); l.forEach((t, j) => x.fillText(t, cx + w / 2, 262 * u + j * 20 * u));
+        x.fillStyle = "rgba(255,255,255,.35)";
+        for (let k = 0; k < 4; k++) { roundRect(x, cx + 14 * u, 330 * u + k * 38 * u, w - 28 * u - (k % 2) * 16 * u, 8 * u, 4 * u); x.fill(); }
+      });
+      x.fillStyle = "#FFC72C"; x.font = font(800, 22); x.fillText("¡Para que el cliente vuelva!", S / 2, 566 * u);
+    } else {
+      x.fillStyle = "#FFC72C"; x.beginPath(); x.moveTo(S / 2, 34 * u); x.lineTo(570 * u, 140 * u); x.lineTo(30 * u, 140 * u); x.closePath(); x.fill();
+      x.fillStyle = "#191E62"; x.font = font(900, 22); x.fillText("OPERACIÓN EXCELENTE", S / 2, 124 * u);
+      const labels = [["Sobrevuelo", "diario"], ["Validación", "de conteos"], ["Validación", "de ceros"], ["Check list", "planogramas"], ["ADT", "Asignación", "de tareas"]];
+      const w = 96 * u, gap = 12 * u, x0 = (S - (5 * w + 4 * gap)) / 2;
+      labels.forEach((l, i) => {
+        const cx = x0 + i * (w + gap);
+        x.fillStyle = "#fff"; x.fillRect(cx, 156 * u, w, 322 * u);
+        x.fillStyle = COLS5[i]; x.fillRect(cx, 156 * u, w, 22 * u); x.fillRect(cx, 456 * u, w, 22 * u);
+        x.fillStyle = "#191E62"; x.font = font(900, 56); x.fillText(String(i + 1), cx + w / 2, 262 * u);
+        x.font = font(800, 14); l.forEach((t, j) => x.fillText(t, cx + w / 2, 310 * u + j * 19 * u));
+        x.fillStyle = COLS5[i]; x.font = font(900, 12); x.fillText("DIARIO", cx + w / 2, 436 * u);
+      });
+      x.fillStyle = "#FFC72C"; x.fillRect(26 * u, 488 * u, 548 * u, 24 * u);
+      x.fillStyle = "#fff"; x.font = font(800, 19); x.fillText("Si un pilar falla, se cae la tienda", S / 2, 560 * u);
+    }
+    return cv.toDataURL("image/png");
+  }
+
+  function startM5() {
+    stopAll();
+    lastPoster = Math.random() < 0.5 ? "conductas" : "pilares";
+    $("#m5-title").textContent = lastPoster === "conductas" ? "Armá las 5 conductas" : "Armá los 5 pilares";
+    const img = drawPoster(lastPoster, 900);
+    const N = 3;
+    let order;
+    do { order = shuffle([...Array(N * N).keys()]); } while (order.filter((v, i) => v === i).length > 1);
+    let sel = null, moves = 0, t0 = Date.now(), done = false;
+    const board = $("#m5-board");
+    board.classList.remove("solved");
+    board.innerHTML = order.map((_, i) => `<div class="piece" data-i="${i}"></div>`).join("");
+    const pieces = $$("#m5-board .piece");
+    pieces.forEach((p) => (p.style.backgroundImage = `url(${img})`));
+    const secs = () => Math.floor((Date.now() - t0) / 1000);
+    const pts = () => Math.max(20, 100 - Math.max(0, moves - 8) * 4 - Math.max(0, secs() - 45));
+    const update = () => {
+      pieces.forEach((p, i) => {
+        const v = order[i];
+        p.style.backgroundPosition = `${(v % N) * 50}% ${Math.floor(v / N) * 50}%`;
+        p.classList.toggle("ok", v === i);
+        p.classList.toggle("sel", sel === i);
+      });
+      $("#m5-moves").textContent = moves;
+      $("#m5-pts").textContent = pts();
+    };
+    pieces.forEach((p, i) => (p.onclick = () => {
+      if (done) return;
+      if (sel === null) sel = i;
+      else if (sel === i) sel = null;
+      else {
+        [order[sel], order[i]] = [order[i], order[sel]];
+        moves++; sel = null;
+        if (order.every((v, k) => v === k)) {
+          done = true; stopAll(); update(); board.classList.add("solved");
+          const final = pts();
+          const txt = lastPoster === "conductas"
+            ? "<b>5 conductas de servicio:</b> soy cercano · actúo con agilidad · brindo soluciones · personalizo el trato · deleite al cliente."
+            : "<b>5 pilares, todos los días:</b> sobrevuelo diario · validación de conteos · validación de ceros · check list de planogramas · ADT.";
+          setTimeout(() => finishMission("m5", final, `<p>Lo armaste en <b>${moves} movimientos</b> y ${secs()} s.</p><div class="rule">${txt}</div>`), 900);
+          return;
+        }
+      }
+      update();
+    }));
+    timers.push(setInterval(() => { $("#m5-time").textContent = secs(); $("#m5-pts").textContent = pts(); }, 1000));
+    const peek = $("#m5-peek");
+    peek.onpointerdown = (e) => {
+      e.preventDefault();
+      if (done || board.querySelector(".peek")) return;
+      const d = document.createElement("div"); d.className = "peek"; d.style.backgroundImage = `url(${img})`;
+      board.appendChild(d); t0 -= 3000;
+    };
+    peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => { const d = board.querySelector(".peek"); if (d) d.remove(); };
+    $("#m5-time").textContent = 0;
+    update();
+    show("s-m5");
+  }
+
+  // ====================== FOTO CON MARCO ======================
+  const MARCOS = {
+    conductas: { titulo: "LAS 5 CONDUCTAS", items: ["Soy cercano", "Actúo con agilidad", "Brindo soluciones", "Personalizo el trato", "Deleite al cliente"] },
+    pilares: { titulo: "LOS 5 PILARES", items: ["Sobrevuelo diario", "Validación de conteos", "Validación de ceros", "Check list planogramas", "ADT Asignación de tareas"] }
+  };
+  const FW = 1080, FH = 1350, PH = { x: 40, y: 230, w: 1000, h: 860 };
+  function fitText(x, txt, maxW, weight, size) {
+    let s = size;
+    do { x.font = `${weight} ${s}px ${FONT}`; s -= 2; } while (x.measureText(txt).width > maxW && s > 12);
+  }
+  function wrapText(x, txt, cx, y, maxW, lh) {
+    const words = txt.split(" "); const lines = []; let line = "";
+    words.forEach((w) => { const t = line ? line + " " + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+    lines.push(line);
+    if (lines.length > 2) { // 3 renglones: letra más chica para que entre en la ficha
+      x.font = x.font.replace(/\d+px/, Math.round(lh * 0.75) + "px");
+      lh = Math.round(lh * 0.8); y -= lh / 2;
+    }
+    lines.slice(0, 3).forEach((l, i) => x.fillText(l, cx, y + i * lh));
+  }
+  function drawFrame(x, tipo) {
+    const m = MARCOS[tipo];
+    x.fillStyle = "#191E62";
+    x.fillRect(0, 0, FW, PH.y); x.fillRect(0, PH.y + PH.h, FW, FH - PH.y - PH.h);
+    x.fillRect(0, 0, PH.x, FH); x.fillRect(PH.x + PH.w, 0, FW - PH.x - PH.w, FH);
+    x.strokeStyle = "#FFC72C"; x.lineWidth = 8; x.strokeRect(PH.x - 4, PH.y - 4, PH.w + 8, PH.h + 8);
+    x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#fff"; x.font = `800 54px ${FONT}`; x.fillText("YO APLICO", FW / 2, 92);
+    x.fillStyle = "#FFC72C"; fitText(x, m.titulo, FW - 120, 900, 104); x.fillText(m.titulo, FW / 2, 200);
+    const by = PH.y + PH.h + 22, w = 194, gap = 9, x0 = (FW - (5 * w + 4 * gap)) / 2;
+    m.items.forEach((t, i) => {
+      const cx = x0 + i * (w + gap);
+      x.fillStyle = COLS5[i]; roundRect(x, cx, by, w, 160, 18); x.fill();
+      x.fillStyle = "#fff"; x.font = `900 60px ${FONT}`; x.fillText(String(i + 1), cx + w / 2, by + 66);
+      x.font = `700 25px ${FONT}`; wrapText(x, t, cx + w / 2, by + 104, w - 18, 28);
+    });
+    const user = T.getUser() || {};
+    const pie = "La farmacia que queremos" + (user.nombre ? " · " + user.nombre : "") + (user.tienda ? " · " + user.tienda : "");
+    x.fillStyle = "rgba(255,255,255,.9)"; fitText(x, pie, FW - 80, 600, 30); x.fillText(pie, FW / 2, FH - 26);
+  }
+
+  let stream = null, facing = "user", marcoActual = "conductas", fromCh = false, lastBlob = null;
+  function openFoto(tipo, challenge) {
+    stopAll();
+    marcoActual = tipo || "conductas"; fromCh = !!challenge;
+    $$("#foto-tipo [data-marco]").forEach((b) => b.classList.toggle("on", b.dataset.marco === marcoActual));
+    const ban = $("#foto-ch");
+    ban.hidden = !fromCh;
+    if (fromCh) ban.innerHTML = `🔥 <b>Challenge:</b> ${esc(chOfWeek().t)}<br>Sacate la foto y sumá <b>+50 pts</b> al ranking de la semana.`;
+    show("s-foto");
+    resetFoto();
+  }
+  function paintOverlay() {
+    const c = $("#marco"); c.width = FW; c.height = FH;
+    const x = c.getContext("2d"); x.clearRect(0, 0, FW, FH); drawFrame(x, marcoActual);
+  }
+  async function startCam() {
+    stopCam();
+    const msg = $("#cam-msg"); msg.hidden = true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      const v = $("#cam"); v.srcObject = stream; v.classList.toggle("back", facing !== "user");
+      await v.play().catch(() => {});
+    } catch (e) {
+      msg.textContent = "No pudimos abrir la cámara. Tocá 🖼 para elegir una foto de tu galería.";
+      msg.hidden = false;
+    }
+  }
+  function stopCam() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+  function resetFoto() {
+    $("#foto-res").hidden = true; $("#cam").hidden = false; $("#marco").hidden = false;
+    $("#foto-live").hidden = false; $("#foto-done").hidden = true;
+    paintOverlay(); startCam();
+  }
+  function compose(src, sw, sh, mirror) {
+    const c = document.createElement("canvas"); c.width = FW; c.height = FH;
+    const x = c.getContext("2d");
+    x.fillStyle = "#000"; x.fillRect(0, 0, FW, FH);
+    const r = Math.max(PH.w / sw, PH.h / sh), dw = sw * r, dh = sh * r;
+    x.save(); x.beginPath(); x.rect(PH.x, PH.y, PH.w, PH.h); x.clip();
+    if (mirror) { x.translate(PH.x * 2 + PH.w, 0); x.scale(-1, 1); }
+    x.drawImage(src, PH.x + (PH.w - dw) / 2, PH.y + (PH.h - dh) / 2, dw, dh);
+    x.restore();
+    drawFrame(x, marcoActual);
+    return c;
+  }
+  function showResult(c) {
+    stopCam();
+    c.toBlob((b) => {
+      lastBlob = b;
+      const img = $("#foto-res"); img.src = URL.createObjectURL(b); img.hidden = false;
+      $("#cam").hidden = true; $("#marco").hidden = true;
+      $("#foto-live").hidden = true; $("#foto-done").hidden = false;
+    }, "image/jpeg", 0.9);
+    T.track("foto", { mision: marcoActual });
+    if (fromCh && !chDone()) {
+      localStorage.setItem(weekKey(), "1");
+      T.track("mision_fin", { mision: "ch", puntaje: 50 });
+      toast("🔥 ¡Challenge cumplido! +50 pts para el ranking de la semana", 3500);
+      fromCh = false; $("#foto-ch").hidden = true;
+    } else toast("¡Qué buena foto! Compartila con tu equipo 📲");
+  }
+  $("#btn-shot").onclick = () => {
+    const v = $("#cam");
+    if (!stream || !v.videoWidth) { $("#foto-file").click(); return; }
+    let n = 3; const cEl = $("#count"); cEl.hidden = false; cEl.textContent = n;
+    const iv = setInterval(() => {
+      n--;
+      if (n > 0) cEl.textContent = n;
+      else { clearInterval(iv); cEl.hidden = true; showResult(compose(v, v.videoWidth, v.videoHeight, facing === "user")); }
+    }, 800);
+  };
+  $("#foto-file").onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const im = new Image();
+    im.onload = () => { showResult(compose(im, im.naturalWidth, im.naturalHeight, false)); URL.revokeObjectURL(im.src); };
+    im.src = URL.createObjectURL(f); e.target.value = "";
+  };
+  $("#btn-flip").onclick = () => { facing = facing === "user" ? "environment" : "user"; startCam(); };
+  $("#btn-otra").onclick = resetFoto;
+  $("#btn-bajar").onclick = () => {
+    if (!lastBlob) return;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(lastBlob); a.download = `yo-aplico-${marcoActual}.jpg`; a.click();
+  };
+  $("#btn-comp").onclick = async () => {
+    if (!lastBlob) return;
+    const file = new File([lastBlob], `yo-aplico-${marcoActual}.jpg`, { type: "image/jpeg" });
+    T.track("compartir", { mision: marcoActual });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: `¡Yo aplico ${marcoActual === "conductas" ? "las 5 conductas" : "los 5 pilares"}! · La farmacia que queremos` }); } catch {}
+    } else { $("#btn-bajar").click(); toast("Guardamos la foto: compartila desde tu galería 📲"); }
+  };
+  $$("#foto-tipo [data-marco]").forEach((b) => (b.onclick = () => {
+    marcoActual = b.dataset.marco;
+    $$("#foto-tipo [data-marco]").forEach((x) => x.classList.toggle("on", x === b));
+    if (!$("#foto-res").hidden) resetFoto(); else paintOverlay();
+  }));
+  $("#btn-fotobooth").onclick = () => openFoto("conductas", false);
+
   // ====================== FINAL ======================
   function goFinal() {
     const u = T.getUser(), prog = getProg();
-    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0);
+    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0) + (chDone() ? 50 : 0);
     $("#c-nombre").textContent = u.nombre;
     $("#c-tienda").textContent = u.tienda + " · " + u.rol;
     $("#c-pts").textContent = total;
@@ -459,8 +733,8 @@
   $("#btn-volver").onclick = goMapa;
   $("#btn-share").onclick = async () => {
     const u = T.getUser(), prog = getProg();
-    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0);
-    const text = `¡Completé "La farmacia que queremos" con ${total}/400 puntos! 🏆 ${u.tienda}`;
+    const total = MISIONES.reduce((a, m) => a + (prog[m.id] ? prog[m.id].best : 0), 0) + (chDone() ? 50 : 0);
+    const text = `¡Completé "La farmacia que queremos" con ${total}/${MAX_PTS} puntos! 🏆 ${u.tienda}`;
     T.track("compartir");
     if (navigator.share) { try { await navigator.share({ text, url: CFG.URL_PUBLICA }); } catch {} }
     else { navigator.clipboard && navigator.clipboard.writeText(text + " " + CFG.URL_PUBLICA); toast("Copiado para compartir 📋"); }
