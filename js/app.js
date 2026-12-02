@@ -11,9 +11,10 @@ const ROLES = {
   ASESORA: "Asesora",
   FARM: "Farmacéutico Auxiliar",
   OTRO: "Otro puesto",
+  BLOQ: "No presencial (con bloqueo)",
   NA: "Sin puesto asignado",
 };
-const ROLE_ORDER = ["GT", "DT", "FARM", "SENIOR", "APB", "DERMO", "ASESORA", "OTRO", "NA"];
+const ROLE_ORDER = ["GT", "DT", "FARM", "BLOQ", "SENIOR", "APB", "DERMO", "ASESORA", "OTRO", "NA"];
 
 const SECTIONS = [
   { key: "capacitacion", label: "Capacitación", color: "#2563eb" },
@@ -98,6 +99,13 @@ async function fetchRemote() {
   return { payload: await r.json(), sha: null };
 }
 
+// Ajustes automáticos sobre datos ya publicados
+function migrateData(data) {
+  for (const p of data.people || []) {
+    if (/bloqueo|no presencial/i.test(p.cargo || "") && ["DT", "FARM"].includes(p.role)) p.role = "BLOQ";
+  }
+}
+
 async function login(password) {
   const { payload } = await fetchRemote();
   let data;
@@ -108,6 +116,7 @@ async function login(password) {
   }
   state.password = password;
   state.publishedJSON = JSON.stringify(data);
+  migrateData(data);
   state.data = data;
 
   // Borrador local (cambios guardados en este dispositivo)
@@ -116,6 +125,7 @@ async function login(password) {
     try {
       const draft = await decryptData(JSON.parse(raw), password);
       if (draft.base === data.updatedAt) {
+        migrateData(draft.data);
         state.data = draft.data;
         state.dirty = true;
         state.localOnly = true;
@@ -256,7 +266,7 @@ function tenure(p) {
   const m = t.m ? `${t.m} ${t.m === 1 ? "mes" : "meses"}` : "";
   return [y, m].filter(Boolean).join(" ") || "menos de 1 mes";
 }
-const roleLabel = (p) => (p.role === "OTRO" && p.cargo) || ROLES[p.role];
+const roleLabel = (p) => ((p.role === "OTRO" || p.role === "BLOQ") && p.cargo) || ROLES[p.role];
 
 const isFloatStore = (id) => String(id).startsWith("flotantes");
 const LAB_SHORT = "Lab. Vassallo";
@@ -281,7 +291,7 @@ function card(p, guest = false) {
 
 function zone(role, people, extraClass = "") {
   const list = people.filter((p) => p.role === role).sort((a, b) => a.name.localeCompare(b.name, "es"));
-  const label = { SENIOR: "APV Senior", APB: "Asistentes de Piso de Venta (APV)", ASESORA: "Asesoras", FARM: "Farmacéuticos Auxiliares", OTRO: "Otros puestos" }[role] || ROLES[role];
+  const label = { SENIOR: "APV Senior", APB: "Asistentes de Piso de Venta (APV)", ASESORA: "Asesoras", FARM: "Farmacéuticos Auxiliares", OTRO: "Otros puestos", BLOQ: "No presenciales / con bloqueo" }[role] || ROLES[role];
   return `<div class="zone ${extraClass}" data-role="${role}">
     <div class="zone-label">${esc(label)} <span>${list.length || ""}</span></div>
     <div class="zone-cards">${list.length ? list.map((x) => card(x)).join("") : `<div class="empty">Vacante</div>`}</div>
@@ -298,6 +308,8 @@ function renderChart() {
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
   $("#chart").innerHTML = `
     <div class="level level-top">
+      <div class="bloq-col ${has("BLOQ") ? "" : "hidden-na"}">${zone("BLOQ", people, "z-bloq")}</div>
+      <div class="h-link bloq-link ${has("BLOQ") ? "" : "hidden-na"}" aria-hidden="true"></div>
       ${zone("GT", people, "z-gt")}
       <div class="h-link" aria-hidden="true"></div>
       <div class="dt-col">
