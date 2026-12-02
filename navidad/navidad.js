@@ -128,7 +128,7 @@
   function border(x, a, col, lw) { x.strokeStyle = col; x.lineWidth = lw; rr(x, a.x - lw / 2, a.y - lw / 2, a.w + lw, a.h + lw, (a.r || 0) + lw / 2); x.stroke(); }
   const pie = () => {
     const t = ($("#tienda").value || "").trim();
-    if (CFG.LUGAR) return "Navidad 2026 · " + CFG.LUGAR + (t ? " · " + t : "");
+    if (CFG.LUGAR) return "Navidad 2026 · " + CFG.LUGAR + (t && !CFG.SIN_TIENDA ? " · " + t : "");
     return t ? `Navidad 2026 · Farmatodo ${t}` : "Navidad 2026 · Farmatodo Argentina";
   };
 

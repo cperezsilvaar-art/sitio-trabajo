@@ -27,7 +27,7 @@
   <div class="scene"><p class="big">2026</p><p class="t">fue un año de <em>grandes desafíos</em></p></div>
   <div class="scene"><p class="t">Días intensos,<br>cambios y aprendizajes</p></div>
   <div class="scene"><p class="t">Pero cada uno de ustedes<br><em>estuvo ahí</em> 💪</p></div>
-  <div class="scene"><p class="t">Apoyándonos entre compañeros<br>y entre áreas</p></div>
+  <div class="scene"><p class="t">Apoyándonos entre<br><em>compañeros</em> 🤝</p></div>
   <div class="scene"><p class="t">Eso nos hace</p><p class="brand">FARMATODO</p></div>
   <div class="scene"><p class="t">Hoy te decimos algo simple y sincero:</p><p class="gracias">¡Gracias!</p></div>
   <div class="scene"><div id="tree-intro"></div><p class="t">¡Bienvenida la <em>Navidad</em>!</p></div>
@@ -45,7 +45,7 @@
     <p class="s">Sumate a la Navidad de la oficina central</p>
     <div class="cta">
       <button id="go-foto"><span class="ic">📸</span><span><b>Sacá tu foto</b><small>Elegí un marco navideño y compartila</small></span></button>
-      <button id="go-msg" class="red"><span class="ic">💌</span><span><b>Dejá un mensaje</b><small>Para un área o para tu compañero</small></span></button>
+      <button id="go-msg" class="red"><span class="ic">💌</span><span><b>Dejá un mensaje</b><small>Para tus compañeros o para todo el equipo</small></span></button>
     </div>
     <button class="link" id="go-ver">🎄 Solo quiero ver el árbol</button><br>
     <button class="link" id="btn-again">↺ Ver el video de nuevo</button>
@@ -71,14 +71,11 @@
 
 <!-- ================= MARCOS ================= -->
 <main id="v-marcos" class="view">
-  <p class="lead">Elegí tu marco, sacate la foto con tu área y compartila. ✨</p>
+  <p class="lead">Elegí tu marco, sacate la foto con tus compañeros y compartila. ✨</p>
   <div class="thumbs" id="thumbs"></div>
 
   <div class="opts">
-    <label>Tu área <small>(aparece en el marco)</small>
-      <input id="tienda" list="lista-tiendas" maxlength="30" placeholder="Ej.: Recursos Humanos">
-      <datalist id="lista-tiendas"></datalist>
-    </label>
+    <input type="hidden" id="tienda"><datalist id="lista-tiendas"></datalist>
     <label id="palabra-wrap" hidden>Tu palabra del año
       <input id="palabra" maxlength="18" placeholder="Ej.: Gratitud">
     </label>
@@ -108,7 +105,7 @@
 
 <!-- ================= ÁRBOL ================= -->
 <main id="v-arbol" class="view" hidden>
-  <p class="lead">Cada esfera es un mensaje. <b>Tocala para leerla</b> y colgá la tuya para un área o un compañero. 🎁</p>
+  <p class="lead">Cada esfera es un mensaje. <b>Tocala para leerla</b> y colgá la tuya para un compañero o para todo el equipo. 🎁</p>
   <div class="tree-card">
     <svg id="tree" viewBox="0 0 400 540" role="img" aria-label="Árbol de Navidad con mensajes"></svg>
     <p class="tree-count" id="tree-count"></p>
@@ -117,7 +114,7 @@
 
   <div class="list-head">
     <h2>Mensajes del equipo</h2>
-    <select id="filtro"><option value="">Todas las áreas</option></select>
+    <select id="filtro" hidden><option value=""></option></select>
   </div>
   <div class="msgs" id="msgs"></div>
   <p class="fine" id="modo"></p>
@@ -134,8 +131,8 @@
     <button type="button" class="x" data-close>×</button>
     <h2>Tu mensaje navideño</h2>
     <label>Tu nombre <input id="f-nombre" required maxlength="40" autocomplete="name"></label>
-    <label>Tu área <input id="f-tienda" required maxlength="30" list="lista-tiendas"></label>
-    <label>Para <small style="font-weight:400;color:var(--muted)">(un área o el nombre de tu compañero)</small> <input id="f-para" maxlength="40" list="lista-para" placeholder="Ej.: Logística · o · Sole de Contabilidad"><datalist id="lista-para"></datalist></label>
+    <input type="hidden" id="f-tienda" value="Oficina central">
+    <label>Para <input id="f-para" maxlength="40" placeholder="Ej.: Lara, o Todo el equipo"></label>
     <label>Mensaje <textarea id="f-texto" required maxlength="220" rows="4" placeholder="Escribí algo lindo para tus compañeros…"></textarea></label>
     <div class="ideas" id="ideas"></div>
     <p class="counter"><span id="f-cnt">0</span>/220</p>

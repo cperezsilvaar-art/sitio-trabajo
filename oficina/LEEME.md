@@ -8,19 +8,18 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
    - "2026 fue un año de grandes desafíos"
    - "Días intensos, cambios y aprendizajes"
    - "Pero cada uno de ustedes estuvo ahí"
-   - "Apoyándonos entre compañeros y entre áreas"
+   - "Apoyándonos entre compañeros"
    - "Eso nos hace FARMATODO"
    - "¡Gracias!"
    - "¡Bienvenida la Navidad!"
    - "Que nos encuentre unidos…"
 
    Tiene botones de **Saltar** y **silencio**.
-3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un área o un compañero (el árbol).
+3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Solo se pide nombre, para quién y el mensaje; todo figura como "Oficina central".
 
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 
 ## Personalizar (`config.js`)
-- `AREAS`: lista de áreas (para "Tu área" y "Para").
 - `ENDPOINT`: con **la misma URL que `navidad/config.js`**, la oficina y las tiendas comparten un solo árbol. Con otra planilla, la oficina tiene su árbol propio. Vacío = modo demo (cada celular ve solo lo suyo + mensajes de ejemplo).
 - `IDEAS`: frases sugeridas en el formulario.
 

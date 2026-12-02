@@ -4,9 +4,6 @@
   const CFG = window.NAV_CONFIG;
   const intro = $("#intro");
 
-  // Para quién: áreas + "Todo el equipo"
-  $("#lista-para").innerHTML = ["Todo el equipo"].concat(CFG.AREAS).map((a) => `<option value="${a}">`).join("");
-
   // ---------- Árbol (SVG) ----------
   function treeSVG() {
     const lights = [[100, 62], [82, 92], [118, 90], [70, 126], [100, 120], [132, 124], [58, 160], [90, 156], [116, 162], [144, 156]];
