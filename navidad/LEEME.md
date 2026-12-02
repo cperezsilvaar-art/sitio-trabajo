@@ -3,6 +3,9 @@
 Dirección: `https://cperezsilvaar-art.github.io/sitio-trabajo/navidad/`
 (Para abrir directo el árbol: `.../navidad/#arbol`. Para precargar la tienda en el marco: `.../navidad/?t=Villa%20Devoto`.)
 
+
+## 🎬 Intro tipo video (≈29 s)
+Al entrar se ve una intro con música **motivacional** (pop/dance, no la típica de Navidad), generada en el navegador (sin derechos de autor). Mensaje: *365 días abriendo las puertas → Detrás de cada mostrador hay alguien que no afloja → Eso no es suerte. Es… **EQUIPO** → ¡Gracias! → Vamos por un 2027 todavía más grande*. Después, el menú: **Sacá tu foto** / **Dejá un mensaje** / ver el árbol. Los textos están en `navidad/index.html` (cada escena dice en qué compás aparece, `data-b`). Para entrar sin intro: `.../navidad/#arbol` o `#marcos`.
 ## 📸 Marcos para fotos
 Seis marcos con los colores del guion de entrega (azul noche, dorado y rojo):
 1. **¡Feliz Navidad!** · Familia Farmatodo, con moño rojo.

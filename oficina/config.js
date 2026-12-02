@@ -3,6 +3,7 @@
 // La dirección de la planilla (ENDPOINT) se toma de navidad/config.js. El árbol de la oficina es OTRO, separado del de tiendas.
 Object.assign(window.NAV_CONFIG, {
   INTRO: true,
+  MUSICA: "navidad",                      // música navideña con campanitas
   ARBOL: "oficina",                       // árbol propio, no se mezcla con el de las tiendas
   EMAIL_REQUERIDO: true,                  // para escribir hace falta email corporativo
   APRUEBA_GERENTE: false,                 // lo cuelga quien recibe el mensaje, sin aprobación de gerente/senior                            // muestra la intro con música al entrar

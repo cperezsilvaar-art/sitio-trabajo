@@ -1,4 +1,4 @@
-/* Intro tipo video de la oficina central */
+/* Intro tipo video (oficina y tiendas) */
 .intro{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 30%,#1d4384,#0a1b40 75%);color:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
 .intro canvas{position:absolute;inset:0;width:100%;height:100%}
 .intro .panel{position:relative;z-index:2;padding:24px;max-width:520px;width:100%}
@@ -38,3 +38,16 @@
 /* Barra para volver al menú dentro del sitio */
 .backbar{position:relative;z-index:1;max-width:560px;margin:12px auto 0;padding:0 16px;display:flex;justify-content:space-between}
 .backbar button{background:none;border:0;color:var(--gold2);font-weight:700;cursor:pointer;font-family:inherit;font-size:.9rem}
+
+/* Modo "energía" (tiendas) */
+.intro.energia{background:radial-gradient(ellipse at 50% 35%,#24509a,#0a1b40 72%)}
+.scene .mega{font-weight:900;font-size:clamp(3.4rem,19vw,8rem);letter-spacing:.06em;line-height:1;margin:0;background:linear-gradient(180deg,#fff3c9,#d8b25e 60%,#b98a2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(216,178,94,.45))}
+.scene .t.chico{font-size:clamp(1.1rem,4.8vw,1.6rem);font-weight:700;color:#d9e2fa}
+.scene .t.enorme{font-size:clamp(2.4rem,12vw,4.5rem)}
+.intro.pulse .scene.on>*{animation:latido var(--beat,.48s) ease-out infinite}
+@keyframes latido{0%{transform:scale(1.06)}60%{transform:scale(1)}}
+.intro::after{content:"";position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
+.intro.flash::after{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+.intro.energia .scene{transition:opacity .22s ease,transform .35s cubic-bezier(.2,1.4,.4,1);transform:translateY(0) scale(.85)}
+.intro.energia .scene.on{transform:none}

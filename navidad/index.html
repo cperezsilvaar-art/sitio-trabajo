@@ -7,9 +7,52 @@
 <meta name="theme-color" content="#0f2756">
 <title>Navidad Farmatodo · Marcos y árbol de mensajes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230f2756%22/%3E%3Cpath d=%22M16 5 25 26H7z%22 fill=%22%231f6b45%22/%3E%3Ccircle cx=%2216%22 cy=%225%22 r=%223%22 fill=%22%23d8b25e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="navidad.css?v=202612022100">
+<link rel="stylesheet" href="navidad.css?v=202612022200">
+<link rel="stylesheet" href="intro.css?v=202612022200">
 </head>
 <body>
+<!-- ================= INTRO (tipo video, ≈29 s) ================= -->
+<div class="intro" id="intro">
+  <canvas id="intro-bg" aria-hidden="true"></canvas>
+
+  <div class="panel" id="intro-start">
+    <p class="k">NAVIDAD EN TU FARMACIA · 2026</p>
+    <h1>Esto es para vos, equipo 🔥</h1>
+    <p class="s">Dale play. Son menos de 30 segundos.</p>
+    <button class="play" id="btn-play" aria-label="Ver el video">▶</button>
+    <p class="vol">🔊 Subí el volumen</p>
+    <button class="link" id="btn-skip-start">Saltar</button>
+  </div>
+
+  <div class="scene" data-b="0"><p class="big">365</p><p class="t">días abriendo las puertas</p></div>
+  <div class="scene" data-b="1.5"><p class="t">Miles de clientes.<br><em>Una misma energía.</em></p></div>
+  <div class="scene" data-b="3"><p class="t">Detrás de cada mostrador hay alguien que <em>no afloja</em> 💪</p></div>
+  <div class="scene" data-b="4.5"><p class="t">Cuando alguien necesita ayuda,<br><em>ahí estamos</em> 🤝</p></div>
+  <div class="scene" data-b="6"><p class="t enorme">Eso no es suerte.</p></div>
+  <div class="scene" data-b="7"><p class="t enorme">Es…</p></div>
+  <div class="scene boom" data-b="8"><p class="mega">EQUIPO</p></div>
+  <div class="scene" data-b="9.5"><p class="t">Sos parte de lo que hace grande a</p><p class="brand">FARMATODO</p></div>
+  <div class="scene boom" data-b="11"><p class="gracias">¡Gracias!</p><p class="t">por darlo todo este año</p></div>
+  <div class="scene" data-b="12.5"><p class="t">Y vamos por un <em>2027</em><br>todavía más grande 🚀</p><p class="t chico">¡Feliz Navidad, equipo! 🎄</p></div>
+
+  <div class="hud" id="intro-hud" hidden>
+    <button id="btn-mute" aria-label="Silenciar">🔊</button>
+    <div class="bar"><div id="intro-bar"></div></div>
+    <button id="btn-skip">Saltar ⏭</button>
+  </div>
+
+  <div class="panel menu" id="intro-menu" hidden>
+    <div id="tree-menu"></div>
+    <h1>¡Sumate a nuestro árbol de Navidad!</h1>
+    <p class="s">Celebrá con tu equipo</p>
+    <div class="cta">
+      <button id="go-foto"><span class="ic">📸</span><span><b>Sacá tu foto</b><small>Con tu equipo y un marco navideño</small></span></button>
+      <button id="go-msg" class="red"><span class="ic">💌</span><span><b>Dejá un mensaje</b><small>Para un compañero o para tu equipo</small></span></button>
+    </div>
+    <button class="link" id="go-ver">🎄 Solo quiero ver el árbol</button><br>
+    <button class="link" id="btn-again">↺ Ver el video de nuevo</button>
+  </div>
+</div>
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <header class="hero">
@@ -19,6 +62,8 @@
   <p class="brand">FARMATODO</p>
   <p class="pill">Navidad &amp; Año Nuevo <span id="anio"></span></p>
 </header>
+
+<div class="backbar"><button data-intro>← Inicio</button><button data-intro>▶ Ver video</button></div>
 
 <nav class="tabs" role="tablist">
   <button class="tab on" data-tab="marcos" role="tab">📸 Marcos para fotos</button>
@@ -112,7 +157,8 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=202612022100"></script>
-<script src="navidad.js?v=202612022100"></script>
+<script src="config.js?v=202612022200"></script>
+<script src="navidad.js?v=202612022200"></script>
+<script src="intro.js?v=202612022200"></script>
 </body>
 </html>
