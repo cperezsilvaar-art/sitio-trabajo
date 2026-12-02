@@ -130,3 +130,4 @@ footer .feliz{font-family:var(--serif);font-style:italic;color:#fff;font-size:1.
 .read-acts{margin-top:16px}
 .read-acts .btn{width:100%}
 .regalo{background:var(--red);color:#fff;font-weight:800;border-radius:10px;padding:8px 10px;margin:0 0 14px;font-size:.95rem}
+.hint-email{font-size:.75rem;color:var(--muted);margin:4px 0 0}

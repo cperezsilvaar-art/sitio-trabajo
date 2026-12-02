@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Moderación · Árbol de Navidad</title>
+<link rel="stylesheet" href="navidad.css?v=202612021312">
+<style>
+  body{min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px;position:relative;z-index:1}
+  h1{font-family:var(--serif);color:var(--gold);margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:.9rem}
+  .login{max-width:360px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+  .bar input{flex:1;min-width:180px;margin:0}
+  .bar select{width:auto;margin:0}
+  .stats{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+  .stats span{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px;font-size:.85rem}
+  .stats b{color:var(--gold2);font-size:1.1rem}
+  .item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-left:5px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .item.oculto{opacity:.55;border-left-color:#777}
+  .item .txt{font-family:var(--serif);font-style:italic;font-size:1.02rem;margin:0 0 8px;color:#fff}
+  .item .meta{font-size:.8rem;color:var(--muted);line-height:1.5}
+  .item .meta b{color:var(--gold2)}
+  .item .meta .mail{color:#fff;user-select:all}
+  .item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .item .acts button{padding:7px 12px;font-size:.85rem}
+  .btn.danger{background:var(--red);color:#fff}
+  .tag{display:inline-block;background:#777;color:#fff;font-size:.7rem;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+  .err{color:#ffb4b4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ Moderación del árbol</h1>
+  <p class="sub">Solo para RRHH. Acá ves todos los mensajes con el email de quien los escribió, y podés ocultarlos o eliminarlos.</p>
+
+  <div class="login" id="login">
+    <label style="color:var(--gold2);font-weight:700;font-size:.9rem">Clave de moderación
+      <input id="clave" type="password" autocomplete="current-password">
+    </label>
+    <button class="btn gold big" id="btn-entrar">Entrar</button>
+    <p class="err" id="login-err" hidden></p>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="bar">
+      <input id="buscar" placeholder="Buscar por texto, nombre, email o tienda…">
+      <select id="ver"><option value="todos">Todos</option><option value="visibles">Visibles</option><option value="ocultos">Ocultos</option></select>
+      <button class="btn ghost" id="btn-recargar">↻ Actualizar</button>
+      <button class="btn ghost" id="btn-salir">Salir</button>
+    </div>
+    <div id="lista"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js?v=202612021312"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const CFG = window.NAV_CONFIG;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let T; const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(T); T = setTimeout(() => (t.hidden = true), 2600); };
+  let clave = sessionStorage.getItem("nav_admin") || "", MSGS = [];
+
+  if (!CFG.ENDPOINT) {
+    $("#login").innerHTML = `<p class="err">Todavía no está conectada la planilla. Pegá la dirección en <b>navidad/config.js → ENDPOINT</b> (ver navidad/LEEME.md).</p>`;
+    return;
+  }
+
+  async function cargar() {
+    const u = new URL(CFG.ENDPOINT); u.searchParams.set("accion", "admin"); u.searchParams.set("clave", clave);
+    try {
+      const j = await (await fetch(u.toString())).json();
+      if (j.error) throw new Error(j.error);
+      MSGS = (j.mensajes || []).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      sessionStorage.setItem("nav_admin", clave);
+      $("#login").hidden = true; $("#panel").hidden = false;
+      dibujar();
+    } catch (e) {
+      sessionStorage.removeItem("nav_admin");
+      $("#login").hidden = false; $("#panel").hidden = true;
+      if (clave) { $("#login-err").textContent = "No se pudo entrar: " + e.message; $("#login-err").hidden = false; }
+    }
+  }
+
+  function dibujar() {
+    const q = $("#buscar").value.trim().toLowerCase(), ver = $("#ver").value;
+    const vis = MSGS.filter((m) => m.visible).length;
+    $("#stats").innerHTML = `<span>Total <b>${MSGS.length}</b></span><span>Visibles <b>${vis}</b></span><span>Ocultos <b>${MSGS.length - vis}</b></span>`;
+    const list = MSGS.filter((m) => (ver === "todos" || (ver === "visibles") === m.visible) &&
+      (!q || [m.texto, m.nombre, m.email, m.tienda, m.para].join(" ").toLowerCase().includes(q)));
+    $("#lista").innerHTML = list.map((m) => `
+      <div class="item ${m.visible ? "" : "oculto"}" data-id="${esc(m.id)}">
+        <p class="txt">“${esc(m.texto)}”${m.visible ? "" : '<span class="tag">OCULTO</span>'}</p>
+        <div class="meta">De <b>${esc(m.nombre)}</b> · <span class="mail">${esc(m.email || "sin email")}</span><br>
+          ${esc(m.tienda)} → para ${esc(m.para)} · ${new Date(m.fecha).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</div>
+        <div class="acts">
+          <button class="btn ghost" data-op="${m.visible ? "ocultar" : "mostrar"}">${m.visible ? "🙈 Ocultar" : "👁 Volver a mostrar"}</button>
+          <button class="btn danger" data-op="eliminar">🗑 Eliminar</button>
+          ${m.email ? `<a class="btn ghost" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Tu mensaje en el árbol de Navidad")}">✉ Escribirle</a>` : ""}
+        </div>
+      </div>`).join("") || `<p class="sub">No hay mensajes${q || ver !== "todos" ? " con ese filtro" : " todavía"}.</p>`;
+    document.querySelectorAll("#lista [data-op]").forEach((b) => (b.onclick = () => moderar(b.closest(".item").dataset.id, b.dataset.op)));
+  }
+
+  async function moderar(id, op) {
+    if (op === "eliminar" && !confirm("¿Eliminar este mensaje para siempre? No se puede deshacer.")) return;
+    // Apps Script no responde a pedidos CORS de escritura: enviamos y volvemos a leer.
+    await fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ accion: "moderar", clave, id, op }) }).catch(() => {});
+    toast(op === "eliminar" ? "Mensaje eliminado 🗑" : op === "ocultar" ? "Mensaje oculto 🙈" : "Mensaje visible de nuevo 👁");
+    setTimeout(cargar, 700);
+  }
+
+  $("#btn-entrar").onclick = () => { clave = $("#clave").value; $("#login-err").hidden = true; cargar(); };
+  $("#clave").onkeydown = (e) => { if (e.key === "Enter") $("#btn-entrar").click(); };
+  $("#buscar").oninput = dibujar; $("#ver").onchange = dibujar;
+  $("#btn-recargar").onclick = cargar;
+  $("#btn-salir").onclick = () => { sessionStorage.removeItem("nav_admin"); clave = ""; location.reload(); };
+  if (clave) cargar();
+})();
+</script>
+</body>
+</html>

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f2756">
-<title>Navidad · Oficina central Farmatodo</title>
+<title>Navidad · Oficina corporativa Farmatodo</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230f2756%22/%3E%3Cpath d=%22M16 5 25 26H7z%22 fill=%22%231f6b45%22/%3E%3Ccircle cx=%2216%22 cy=%225%22 r=%223%22 fill=%22%23d8b25e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../navidad/navidad.css">
-<link rel="stylesheet" href="intro.css">
+<link rel="stylesheet" href="../navidad/navidad.css?v=202612021312">
+<link rel="stylesheet" href="intro.css?v=202612021312">
 </head>
 <body>
 <!-- ================= INTRO (tipo video) ================= -->
@@ -16,7 +16,7 @@
   <canvas id="intro-bg" aria-hidden="true"></canvas>
 
   <div class="panel" id="intro-start">
-    <p class="k">OFICINA CENTRAL · NAVIDAD 2026</p>
+    <p class="k">OFICINA CORPORATIVA · NAVIDAD 2026</p>
     <h1>¿Ya conocés nuestro árbol virtual? 🎄</h1>
     <p class="s">Tenemos algo para mostrarte. Dura menos de 30 segundos.</p>
     <button class="play" id="btn-play" aria-label="Ver el video">▶</button>
@@ -42,7 +42,7 @@
   <div class="panel menu" id="intro-menu" hidden>
     <div id="tree-menu"></div>
     <h1>¿Ya conocés nuestro árbol virtual?</h1>
-    <p class="s">Sumate a la Navidad de la oficina central</p>
+    <p class="s">Sumate a la Navidad de la oficina corporativa</p>
     <div class="cta">
       <button id="go-foto"><span class="ic">📸</span><span><b>Sacá tu foto</b><small>Elegí un marco navideño y compartila</small></span></button>
       <button id="go-msg" class="red"><span class="ic">💌</span><span><b>Dejá un mensaje</b><small>Para tus compañeros o para todo el equipo</small></span></button>
@@ -56,7 +56,7 @@
 
 <header class="hero">
   <div class="ribbon"><span class="bow"></span></div>
-  <p class="pre">Oficina central · ¿Ya conocés nuestro árbol virtual?</p>
+  <p class="pre">Oficina corporativa · ¿Ya conocés nuestro árbol virtual?</p>
   <h1>Navidad</h1>
   <p class="brand">FARMATODO</p>
   <p class="pill">Navidad &amp; Año Nuevo <span id="anio"></span></p>
@@ -122,7 +122,7 @@
 
 <footer>
   <p class="feliz">¡Feliz Navidad!</p>
-  <p>Recursos Humanos · Farmatodo Argentina · Oficina central</p>
+  <p>Recursos Humanos · Farmatodo Argentina · Oficina corporativa</p>
 </footer>
 
 <!-- Formulario -->
@@ -131,7 +131,9 @@
     <button type="button" class="x" data-close>×</button>
     <h2>Tu mensaje navideño</h2>
     <label>Tu nombre <input id="f-nombre" required maxlength="40" autocomplete="name"></label>
-    <input type="hidden" id="f-tienda" value="Oficina central">
+    <label>Tu email corporativo <input id="f-email" type="email" required maxlength="80" autocomplete="email" inputmode="email" placeholder="nombre.apellido@farmatodo.com"></label>
+    <p class="hint-email">🔒 No se muestra en el árbol. Solo lo ve RRHH.</p>
+    <input type="hidden" id="f-tienda" value="Oficina corporativa">
     <label>Para <input id="f-para" maxlength="40" placeholder="Ej.: Lara, o Todo el equipo"></label>
     <label>Mensaje <textarea id="f-texto" required maxlength="220" rows="4" placeholder="Escribí algo lindo para tus compañeros…"></textarea></label>
     <div class="ideas" id="ideas"></div>
@@ -153,9 +155,9 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="../navidad/config.js"></script>
-<script src="config.js"></script>
-<script src="../navidad/navidad.js"></script>
-<script src="intro.js"></script>
+<script src="../navidad/config.js?v=202612021312"></script>
+<script src="config.js?v=202612021312"></script>
+<script src="../navidad/navidad.js?v=202612021312"></script>
+<script src="intro.js?v=202612021312"></script>
 </body>
 </html>

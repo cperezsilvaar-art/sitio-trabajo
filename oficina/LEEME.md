@@ -1,4 +1,4 @@
-# Navidad · Oficina central
+# Navidad · Oficina corporativa
 
 Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/oficina/`
 
@@ -15,7 +15,7 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
    - "Que nos encuentre unidos…"
 
    Tiene botones de **Saltar** y **silencio**.
-3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Solo se pide nombre, para quién y el mensaje; todo figura como "Oficina central".
+3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Solo se pide nombre, para quién y el mensaje; todo figura como "Oficina corporativa".
 
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 

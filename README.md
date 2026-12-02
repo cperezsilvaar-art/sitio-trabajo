@@ -32,5 +32,5 @@ Versión jugable de la infografía de Operaciones, con QR por tienda, ranking co
 ## Navidad y Año Nuevo (carpeta `navidad/`)
 Marcos de fotos navideños y un árbol donde cada colaborador deja mensajes para sus compañeros. No requiere contraseña. Ver [`navidad/LEEME.md`](navidad/LEEME.md).
 
-## Navidad · Oficina central (carpeta `oficina/`)
+## Navidad · Oficina corporativa (carpeta `oficina/`)
 Intro tipo video con música original (~29 s) y después dos opciones: sacarse una foto con marco navideño o dejar un mensaje en el árbol para un área o un compañero. Reutiliza el código de `navidad/`. Ver [`oficina/LEEME.md`](oficina/LEEME.md).

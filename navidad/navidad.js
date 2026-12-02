@@ -485,6 +485,7 @@
   $("#f-texto").oninput = () => ($("#f-cnt").textContent = $("#f-texto").value.length);
   $("#btn-escribir").onclick = () => {
     $("#f-nombre").value = localStorage.getItem("nav_nombre") || "";
+    $("#f-email").value = localStorage.getItem("nav_email") || "";
     $("#f-tienda").value = $("#f-tienda").value || $("#tienda").value || "";
     $("#f-err").hidden = true; $("#m-form").hidden = false;
   };
@@ -496,13 +497,20 @@
     const m = {
       id: Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4),
       fecha: new Date().toISOString(),
-      nombre: $("#f-nombre").value.trim(), tienda: $("#f-tienda").value.trim(),
+      nombre: $("#f-nombre").value.trim(), email: $("#f-email").value.trim().toLowerCase(), tienda: $("#f-tienda").value.trim(),
       para: $("#f-para").value.trim() || "Todo el equipo",
       texto: $("#f-texto").value.trim().replace(/\s+/g, " "), color: colorSel
     };
     const bajo = (m.texto + " " + m.para + " " + m.nombre).toLowerCase();
     if (PALABRAS_NO.some((p) => bajo.includes(p))) { $("#f-err").textContent = "Usemos mensajes lindos 💛 Revisá el texto, por favor."; $("#f-err").hidden = false; return; }
     if (m.texto.length < 3) return;
+    const dominios = CFG.EMAIL_DOMINIOS || ["farmatodo.com"];
+    const dom = (m.email.match(/^[^\s@]+@([^\s@]+)$/) || [])[1];
+    if (!dom || !dominios.includes(dom)) {
+      $("#f-err").textContent = `Para dejar tu mensaje usá tu email corporativo (@${dominios.join(" o @")}).`;
+      $("#f-err").hidden = false; $("#f-email").focus(); return;
+    }
+    localStorage.setItem("nav_email", m.email);
     localStorage.setItem("nav_nombre", m.nombre);
     localStorage.setItem(KEY_MIOS, JSON.stringify(misMensajes().concat(m)));
     if (CFG.ENDPOINT) fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ accion: "mensaje" }, m)) }).catch(() => {});
@@ -514,7 +522,7 @@
 
   // ---------------- Arranque ----------------
   buildThumbs();
-  // Para sitios con intro (oficina central): la intro decide qué pestaña abrir.
+  // Para sitios con intro (oficina corporativa): la intro decide qué pestaña abrir.
   window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click(), linkMensaje: linkM };
   if (!CFG.INTRO) setTab(linkM || location.hash === "#arbol" ? "arbol" : "marcos");
 })();

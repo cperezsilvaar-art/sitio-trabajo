@@ -23,7 +23,11 @@ Al colgar su mensaje, la persona ve **"Avisale por WhatsApp"**. Se abre WhatsApp
 ## ⚠️ Conectar la planilla (obligatorio para usarlo)
 Los árboles arrancan **vacíos**. Hasta que se conecte la planilla, cada mensaje queda solo en el celular de quien lo escribe y los links de WhatsApp no le muestran nada al otro. **Una sola planilla sirve para los dos sitios** (tiendas y oficina comparten el árbol):
 1. Crear una planilla de Google → **Extensiones → Apps Script** → borrar lo que haya y pegar `navidad/apps-script.gs` → Guardar.
-2. **Implementar → Nueva implementación → ⚙ Tipo: Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier persona* → **Implementar** → autorizar con tu cuenta.
-3. Copiar la URL que termina en `/exec` y pegarla en **`navidad/config.js` → `ENDPOINT`** (único lugar; la oficina la toma de ahí).
+2. **⚙ Configuración del proyecto → Propiedades de la secuencia de comandos → Agregar propiedad**: `CLAVE_ADMIN` = una clave solo para vos (es la del panel de moderación).
+3. **Implementar → Nueva implementación → ⚙ Tipo: Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier persona* → **Implementar** → autorizar con tu cuenta.
+4. Copiar la URL que termina en `/exec` y pegarla en **`navidad/config.js` → `ENDPOINT`** (único lugar; la oficina la toma de ahí).
 
-**Moderación:** en la hoja `mensajes`, poner `FALSE` en la columna `visible` oculta el mensaje del árbol.
+## 🛡️ Email corporativo y moderación
+- Para colgar un mensaje hay que poner un **email corporativo** (`@farmatodo.com`, se cambia en `navidad/config.js → EMAIL_DOMINIOS` y en `apps-script.gs → DOMINIOS`). El email **no se muestra** en el árbol ni viaja a los celulares: queda solo en la planilla.
+- **Panel de moderación:** `https://cperezsilvaar-art.github.io/sitio-trabajo/navidad/admin.html` → entrar con `CLAVE_ADMIN`. Muestra todos los mensajes con el email de quien los escribió, buscador, y botones **Ocultar / Volver a mostrar / Eliminar / Escribirle**.
+- También se puede moderar directo en la hoja `mensajes`: `FALSE` en `visible` oculta; borrar la fila elimina.
