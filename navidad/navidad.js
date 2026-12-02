@@ -341,7 +341,7 @@
   // Mis mensajes enviados en ESTE árbol
   const misMensajes = () => leer(KEY_MIOS).filter((m) => m.token && (m.arbol || "tiendas") === ARBOL);
   // Los que colgué hace un rato: se ven enseguida aunque la planilla tarde unos segundos
-  const colgadosRecien = () => leer(KEY_COLG).filter((c) => Date.now() - c.t < 10 * 60000 && (c.m.arbol || "tiendas") === ARBOL).map((c) => c.m);
+  const colgadosRecien = () => leer(KEY_COLG).filter((c) => Date.now() - c.t < 2 * 60000 && (c.m.arbol || "tiendas") === ARBOL).map((c) => c.m);
   const codigo = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
   const api = async (params) => { const u = new URL(CFG.ENDPOINT); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v)); return (await fetch(u.toString())).json(); };
   // Apps Script no deja leer la respuesta de un POST desde el navegador: se envía y se vuelve a leer.
@@ -361,8 +361,8 @@
         const srv = (await api({ accion: "mensajes", arbol: ARBOL })).mensajes || [];
         const ids = new Set(srv.map((m) => m.id));
         // + los recién colgados y los que este celular colgó antes de conectar la planilla
-        const extra = colgadosRecien().concat(leer(KEY_ARBOL).filter((m) => (m.arbol || "tiendas") === ARBOL));
-        MSGS = srv.concat(extra.filter((m, i) => !ids.has(m.id) && extra.findIndex((x) => x.id === m.id) === i));
+        // Con planilla, todos ven lo mismo: lo que está en la planilla (+ lo que este celular colgó hace menos de 2 min).
+        MSGS = srv.concat(colgadosRecien().filter((m) => !ids.has(m.id)));
         modo = "real";
       } catch (e) { MSGS = []; modo = "sin conexión"; }
     }
@@ -465,7 +465,12 @@
         ${ok ? "" : `<a class="btn wa mini" href="${waHref(m)}" target="_blank" rel="noopener" title="Reenviar por WhatsApp">${WA_ICON}</a>`}</div>`;
     }).join("");
     // Los que no están colgados: ¿siguen esperando o los eliminaron?
-    if (CFG.ENDPOINT) mios.filter((m) => !colg.has(m.id)).forEach(async (m) => {
+    mios.filter((m) => !colg.has(m.id) && m.carta !== false).forEach((m) => {
+      const em = box.querySelector(`.mio[data-id="${m.id}"] em`);
+      if (em && CFG.ENDPOINT) em.textContent = "💬 Enviado antes de conectar la planilla: solo lo ve quien lo aceptó";
+    });
+    const reciente = (m) => Date.now() - new Date(m.fecha) < 3 * 60000;
+    if (CFG.ENDPOINT) mios.filter((m) => !colg.has(m.id) && m.carta === false && !reciente(m)).forEach(async (m) => {
       try {
         const j = await api({ accion: "ver", id: m.id, token: m.token });
         const em = box.querySelector(`.mio[data-id="${m.id}"] em`); if (!em) return;
@@ -627,7 +632,7 @@
     const err = (t, el) => { $("#f-err").textContent = t; $("#f-err").hidden = false; if (el) el.focus(); };
     const m = {
       id: Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4),
-      token: codigo(16), arbol: ARBOL,
+      token: codigo(16), arbol: ARBOL, carta: !CFG.ENDPOINT,
       fecha: new Date().toISOString(),
       nombre: $("#f-nombre").value.trim(), email: $("#f-email") ? $("#f-email").value.trim().toLowerCase() : "", tienda: $("#f-tienda").value.trim(),
       para: $("#f-para").value.trim(),
