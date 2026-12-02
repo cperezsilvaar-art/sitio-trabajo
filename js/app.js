@@ -834,7 +834,7 @@ function renderCasos() {
           </tbody>
         </table>
       </div>
-      <p class="muted small aus-foot">Fuente: novedades mensuales de RRHH (agosto a noviembre 2026). Tasa = días de ausencia ÷ (dotación del mes × días corridos). Actualizado: ${esc(fmtShort(A.actualizado))}.</p>
+      <p class="muted small aus-foot">Fuente: novedades mensuales de RRHH (agosto a noviembre 2026). Solo colaboradores de la nómina actual (sin bajas). Tasa = días de ausencia ÷ (dotación del mes × días corridos). Actualizado: ${esc(fmtShort(A.actualizado))}.</p>
     </section>`;
 }
 
