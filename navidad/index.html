@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f2756">
 <title>Navidad Farmatodo · Marcos y árbol de mensajes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230f2756%22/%3E%3Cpath d=%22M16 5 25 26H7z%22 fill=%22%231f6b45%22/%3E%3Ccircle cx=%2216%22 cy=%225%22 r=%223%22 fill=%22%23d8b25e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="navidad.css?v=202612021312">
+<link rel="stylesheet" href="navidad.css?v=202612021600">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -64,12 +64,12 @@
 
 <!-- ================= ÁRBOL ================= -->
 <main id="v-arbol" class="view" hidden>
-  <p class="lead">Cada esfera es un mensaje de un compañero. <b>Tocala para leerla</b> y colgá la tuya. 🎁</p>
+  <p class="lead">Cada esfera es un mensaje de un compañero. <b>Tocala para leerla.</b> 🎁<br>Escribí el tuyo y mandalo por WhatsApp: cuando lo abra un gerente o senior, se cuelga en el árbol.</p>
   <div class="tree-card">
     <svg id="tree" viewBox="0 0 400 540" role="img" aria-label="Árbol de Navidad con mensajes"></svg>
     <p class="tree-count" id="tree-count"></p>
   </div>
-  <button class="btn gold big" id="btn-escribir">✍️ Colgar mi mensaje en el árbol</button>
+  <button class="btn gold big" id="btn-escribir">✍️ Escribir un mensaje</button>
 
   <div class="list-head">
     <h2>Mensajes del equipo</h2>
@@ -90,17 +90,15 @@
     <button type="button" class="x" data-close>×</button>
     <h2>Tu mensaje navideño</h2>
     <label>Tu nombre <input id="f-nombre" required maxlength="40" autocomplete="name"></label>
-    <label>Tu email corporativo <input id="f-email" type="email" required maxlength="80" autocomplete="email" inputmode="email" placeholder="nombre.apellido@farmatodo.com"></label>
-    <p class="hint-email">🔒 No se muestra en el árbol. Solo lo ve RRHH.</p>
     <label>Tu tienda <input id="f-tienda" required maxlength="30" list="lista-tiendas"></label>
-    <label>Para <input id="f-para" maxlength="40" placeholder="Todo el equipo"></label>
+    <label>Para <input id="f-para" required maxlength="40" placeholder="Ej.: Lara, o Equipo Villa Devoto"></label>
     <label>Mensaje <textarea id="f-texto" required maxlength="220" rows="4" placeholder="Escribí algo lindo para tus compañeros…"></textarea></label>
     <div class="ideas" id="ideas"></div>
     <p class="counter"><span id="f-cnt">0</span>/220</p>
     <p class="lbl">Elegí tu esfera</p>
     <div class="colors" id="colors"></div>
     <p class="err" id="f-err" hidden></p>
-    <button class="btn gold big" type="submit">Colgar en el árbol 🎄</button>
+    <button class="btn gold big" type="submit">Seguir: mandarlo por WhatsApp 💬</button>
   </form>
 </div>
 
@@ -114,7 +112,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=202612021312"></script>
-<script src="navidad.js?v=202612021312"></script>
+<script src="config.js?v=202612021600"></script>
+<script src="navidad.js?v=202612021600"></script>
 </body>
 </html>

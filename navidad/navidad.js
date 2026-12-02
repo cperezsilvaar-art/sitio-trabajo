@@ -10,10 +10,11 @@
   $("#anio").textContent = ANIO;
   $("#lista-tiendas").innerHTML = CFG.TIENDAS.map((t) => `<option value="${esc(t)}">`).join("");
 
-  // Link recibido por WhatsApp: ...#m=ID abre esa esfera como tarjeta.
-  const linkM = (location.hash.match(/^#m=([\w-]+)/) || [])[1] || null;
-  let pendienteId = linkM;
-  const linkMensaje = (id) => location.origin + location.pathname + "#m=" + id;
+  // Link recibido por WhatsApp: ...#m=ID.CODIGO abre ese mensaje para decidir si se cuelga.
+  const hm = location.hash.match(/^#m=([\w-]+)(?:\.([\w-]+))?/);
+  const linkM = hm ? { id: hm[1], token: hm[2] || "" } : null;
+  let pendiente = linkM;
+  const linkMensaje = (m) => location.origin + location.pathname + "#m=" + m.id + "." + m.token;
 
   // ---------------- Pestañas ----------------
   function setTab(t) {
@@ -323,36 +324,40 @@
   const COLORES = { rojo: "#e23b3b", dorado: "#d8b25e", azul: "#3fa7b5", plata: "#c9d1e3" };
   const IDEAS = CFG.IDEAS || ["¡Gracias por este año juntos!", "Fue un placer trabajar con vos", "¡Feliz Navidad, equipo!", `Por un ${ANIO} lleno de logros`, "Gracias por cada sonrisa al cliente"];
   const PALABRAS_NO = ["boludo", "pelotudo", "idiota", "forro", "mierda", "puta", "concha", "tarado", "imbecil", "imbécil", "pendejo", "garca"];
-  const KEY_MIOS = "nav_mensajes";
-  const misMensajes = () => { try { return JSON.parse(localStorage.getItem(KEY_MIOS)) || []; } catch { return []; } };
+  const KEY_MIOS = "nav_mensajes", KEY_COLG = "nav_colgados";
+  const ARBOL = CFG.ARBOL || "tiendas";
+  const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+  // Mis mensajes enviados en ESTE árbol
+  const misMensajes = () => leer(KEY_MIOS).filter((m) => m.token && (m.arbol || "tiendas") === ARBOL);
+  // Los que colgué hace un rato: se ven enseguida aunque la planilla tarde unos segundos
+  const colgadosRecien = () => leer(KEY_COLG).filter((c) => Date.now() - c.t < 10 * 60000 && (c.m.arbol || "tiendas") === ARBOL).map((c) => c.m);
+  const codigo = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
+  const api = async (params) => { const u = new URL(CFG.ENDPOINT); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v)); return (await fetch(u.toString())).json(); };
+  // Apps Script no deja leer la respuesta de un POST desde el navegador: se envía y se vuelve a leer.
+  const enviar = (o) => fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(() => {});
+  const DOMINIOS = CFG.EMAIL_DOMINIOS || ["farmatodo.com"];
+  const emailOk = (e) => DOMINIOS.includes((String(e).match(/^[^\s@]+@([^\s@]+)$/) || [])[1]);
 
   let MSGS = [], modo = "local", ultimoId = null;
 
   async function loadMsgs() {
-    const mios = misMensajes();
-    if (!CFG.ENDPOINT) { modo = "local"; MSGS = mios; }
+    if (!CFG.ENDPOINT) { modo = "local"; MSGS = []; }
     else {
       try {
-        const u = new URL(CFG.ENDPOINT); u.searchParams.set("accion", "mensajes");
-        const j = await (await fetch(u.toString())).json();
-        const srv = j.mensajes || [];
+        const srv = (await api({ accion: "mensajes", arbol: ARBOL })).mensajes || [];
         const ids = new Set(srv.map((m) => m.id));
-        MSGS = srv.concat(mios.filter((m) => !ids.has(m.id))); // los míos recién enviados aparecen enseguida
+        MSGS = srv.concat(colgadosRecien().filter((m) => !ids.has(m.id)));
         modo = "real";
-      } catch (e) { MSGS = mios; modo = "sin conexión"; }
+      } catch (e) { MSGS = []; modo = "sin conexión"; }
     }
     MSGS.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
     const tiendas = [...new Set(MSGS.map((m) => m.tienda).filter(Boolean))].sort();
     const f = $("#filtro"), v = f.value;
     f.innerHTML = `<option value="">${CFG.FILTRO_TODOS || "Todas las tiendas"}</option>` + tiendas.map((t) => `<option>${esc(t)}</option>`).join("");
     f.value = tiendas.includes(v) ? v : "";
-    drawTree(); drawList();
-    if (pendienteId) {
-      const id = pendienteId; pendienteId = null;
-      if (MSGS.some((x) => x.id === id)) openMsg(id, true);
-      else toast("No encontramos ese mensaje todavía. Probá de nuevo en un minuto 🎄", 4500);
-    }
-    $("#modo").textContent = modo === "sin conexión" ? "Sin conexión: mostramos solo tus mensajes." : "";
+    drawTree(); drawList(); drawMios();
+    if (pendiente) { const p = pendiente; pendiente = null; abrirLink(p.id, p.token); }
+    $("#modo").textContent = modo === "sin conexión" ? "Sin conexión: probá de nuevo en un rato." : modo === "local" ? "⚠️ El árbol todavía no está conectado a la planilla: los mensajes no se guardan." : "";
   }
   $("#filtro").onchange = () => { drawTree(); drawList(); };
   const visibles = () => { const t = $("#filtro").value; return MSGS.filter((m) => !t || m.tienda === t); };
@@ -422,55 +427,138 @@
 
   function drawList() {
     const list = visibles().slice().reverse();
-    $("#msgs").innerHTML = list.map((m) => `<div class="msg" data-id="${esc(m.id)}" style="--c:${COLORES[m.color] || COLORES.rojo}"><p>“${esc(m.texto)}”</p><small>De <b>${esc(m.nombre)}</b> · ${esc(m.tienda)} → para ${esc(m.para || "todo el equipo")}</small></div>`).join("") || `<p class="fine">Todavía no hay mensajes. ¡Sé el primero!</p>`;
+    $("#msgs").innerHTML = list.map((m) => `<div class="msg" data-id="${esc(m.id)}" style="--c:${COLORES[m.color] || COLORES.rojo}"><p>“${esc(m.texto)}”</p><small>De <b>${esc(m.nombre)}</b> · ${esc(m.tienda)} → para ${esc(m.para || "todo el equipo")}</small></div>`).join("") || `<p class="fine">Todavía no hay mensajes colgados. ¡Escribí el primero!</p>`;
     $$("#msgs .msg").forEach((d) => (d.onclick = () => openMsg(d.dataset.id)));
   }
 
-  function openMsg(id, desdeLink) {
-    const m = MSGS.find((x) => x.id === id); if (!m) return;
-    const mio = misMensajes().some((x) => x.id === id);
-    $("#read-body").innerHTML = (desdeLink && !mio ? `<p class="regalo">💌 ¡Te dejaron un mensaje en el árbol!</p>` : "") +
-      `<div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
-      <p class="para">Para: ${esc(m.para || "Todo el equipo")}</p>
-      <p class="texto">“${esc(m.texto)}”</p>
-      <p class="de">${esc(m.nombre)}</p><p class="tienda">${esc(m.tienda)}</p>
-      <div class="read-acts">${mio
-        ? `<a class="btn wa" href="${waHref(m)}" target="_blank" rel="noopener">${WA_ICON} Avisale por WhatsApp</a>`
-        : `<button class="btn gold" id="btn-responder">💌 Responderle con otro mensaje</button>`}</div>`;
-    const r = $("#btn-responder");
-    if (r) r.onclick = () => { $("#m-read").hidden = true; $("#btn-escribir").click(); $("#f-para").value = m.nombre; };
-    $("#m-read").hidden = false;
+  // ---------------- Mis mensajes enviados ----------------
+  function drawMios() {
+    let box = $("#mios");
+    if (!box) {
+      box = document.createElement("div"); box.id = "mios"; box.className = "mios";
+      $("#btn-escribir").insertAdjacentElement("afterend", box);
+    }
+    const mios = misMensajes().slice(-8).reverse();
+    if (!mios.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const colg = new Set(MSGS.map((m) => m.id));
+    box.innerHTML = `<h3>📨 Mis mensajes enviados</h3>` + mios.map((m) => {
+      const ok = colg.has(m.id);
+      return `<div class="mio" data-id="${esc(m.id)}"><div><b>Para ${esc(m.para)}</b><span>“${esc(m.texto.length > 60 ? m.texto.slice(0, 58) + "…" : m.texto)}”</span>
+        <em class="${ok ? "ok" : ""}">${ok ? "🎄 Ya cuelga del árbol" : "⏳ Esperando que un gerente o senior lo cuelgue"}</em></div>
+        ${ok ? "" : `<a class="btn wa mini" href="${waHref(m)}" target="_blank" rel="noopener" title="Reenviar por WhatsApp">${WA_ICON}</a>`}</div>`;
+    }).join("");
+    // Los que no están colgados: ¿siguen esperando o los eliminaron?
+    if (CFG.ENDPOINT) mios.filter((m) => !colg.has(m.id)).forEach(async (m) => {
+      try {
+        const j = await api({ accion: "ver", id: m.id, token: m.token });
+        const em = box.querySelector(`.mio[data-id="${m.id}"] em`); if (!em) return;
+        if (!j.mensaje) { em.textContent = "🍂 No fue colgado"; em.className = "no"; const a = em.closest(".mio").querySelector(".wa"); if (a) a.remove(); }
+        else if (j.mensaje.estado === "visible") { em.textContent = "🎄 Ya cuelga del árbol"; em.className = "ok"; }
+      } catch (e) {}
+    });
   }
 
-  // ---------------- Avisar por WhatsApp ----------------
-  const WA_ICON = `<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>`;
-  function waTexto(m) {
-    const para = m.para && m.para !== "Todo el equipo" ? `¡Hola ${m.para}! ` : "¡Hola equipo! ";
-    return `${para}🎄 Te dejé un mensaje en nuestro árbol de Navidad. Abrilo acá 👉 ${linkMensaje(m.id)}`;
+  function tarjeta(html) {
+    $("#read-body").innerHTML = html;
+    $("#m-read").hidden = false;
   }
+  const cuerpo = (m) => `<div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
+      <p class="para">Para: ${esc(m.para || "Todo el equipo")}</p>
+      <p class="texto">“${esc(m.texto)}”</p>
+      <p class="de">${esc(m.nombre)}</p><p class="tienda">${esc(m.tienda)}</p>`;
+
+  function openMsg(id) {
+    const m = MSGS.find((x) => x.id === id); if (!m) return;
+    const mio = misMensajes().some((x) => x.id === id);
+    tarjeta(cuerpo(m) + (mio ? "" : `<div class="read-acts"><button class="btn gold" id="btn-responder">💌 Responderle con otro mensaje</button></div>`));
+    const r = $("#btn-responder");
+    if (r) r.onclick = () => responder(m);
+  }
+  function responder(m) { $("#m-read").hidden = true; $("#btn-escribir").click(); $("#f-para").value = m.nombre; }
+
+  // ---------------- Link de WhatsApp: colgar o eliminar ----------------
+  async function abrirLink(id, token) {
+    if (!token) { toast("El link está incompleto. Pedile a quien te lo mandó que lo reenvíe 🙏", 5000); return; }
+    if (!CFG.ENDPOINT) { toast("Este árbol todavía no está conectado a la planilla.", 4500); return; }
+    let j;
+    try { j = await api({ accion: "ver", id, token }); } catch (e) { toast("Sin conexión. Probá de nuevo en un rato 🙏", 4500); return; }
+    const m = j.mensaje;
+    if (!m) { tarjeta(`<div class="share"><h2>🍂 Este mensaje ya no está</h2><p>Lo eliminaron o el link está incompleto.</p></div>`); return; }
+    if (m.estado === "visible") {
+      if (!MSGS.some((x) => x.id === id)) { MSGS.push(m); drawTree(); drawList(); }
+      tarjeta(`<p class="regalo">🎄 Este mensaje ya cuelga del árbol</p>` + cuerpo(m) + `<div class="read-acts"><button class="btn gold" id="btn-responder">💌 Responderle con otro mensaje</button></div>`);
+      $("#btn-responder").onclick = () => responder(m); return;
+    }
+    if (m.estado !== "pendiente") { tarjeta(`<div class="share"><h2>Este mensaje fue retirado</h2><p>RRHH lo sacó del árbol.</p></div>`); return; }
+    const mio = misMensajes().find((x) => x.id === id);
+    if (mio) {
+      tarjeta(`<p class="regalo">⏳ Tu mensaje todavía no está colgado</p>` + cuerpo(m) +
+        `<p class="fine">Lo cuelga un gerente o senior cuando abre el link. Si todavía no se lo mandaste, hacelo ahora:</p>
+        <div class="read-acts"><a class="btn wa" href="${waHref(mio)}" target="_blank" rel="noopener">${WA_ICON} Mandarlo por WhatsApp</a></div>`);
+      return;
+    }
+    const fwd = "https://wa.me/?text=" + encodeURIComponent(`🎄 ${m.nombre} me mandó un mensaje navideño para el árbol${m.tienda ? " de " + m.tienda : ""}. ¿Lo podés colgar vos? 👉 ${linkMensaje({ id, token })}`);
+    tarjeta(`<p class="regalo">💌 ¡Te mandaron un mensaje navideño!</p>` + cuerpo(m) + `
+      <div class="decidir">
+        <p class="lbl">¿Lo colgamos en el árbol?</p>
+        <p class="fine">Lo deciden los gerentes y seniors con su email corporativo.</p>
+        <input id="d-email" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="nombre.apellido@${esc(DOMINIOS[0])}" value="${esc(localStorage.getItem("nav_email") || "")}">
+        <p class="err" id="d-err" hidden></p>
+        <div class="read-acts dos">
+          <button class="btn gold" id="d-colgar">🎄 Colgarlo en el árbol</button>
+          <button class="btn ghost" id="d-eliminar">🗑 Eliminarlo</button>
+        </div>
+        <a class="link-x" href="${fwd}" target="_blank" rel="noopener">¿No tenés email corporativo? Reenviáselo a tu gerente por WhatsApp</a>
+      </div>`);
+    const pedirEmail = () => {
+      const e = $("#d-email").value.trim().toLowerCase();
+      if (emailOk(e)) { localStorage.setItem("nav_email", e); return e; }
+      $("#d-err").textContent = `Poné tu email corporativo (@${DOMINIOS.join(" o @")}). Si no tenés, reenviáselo a tu gerente 👇`;
+      $("#d-err").hidden = false; $("#d-email").focus(); return null;
+    };
+    $("#d-colgar").onclick = () => {
+      const email = pedirEmail(); if (!email) return;
+      enviar({ accion: "decidir", op: "colgar", id, token, email });
+      m.arbol = m.arbol || ARBOL;
+      localStorage.setItem(KEY_COLG, JSON.stringify(leer(KEY_COLG).filter((c) => Date.now() - c.t < 10 * 60000).concat({ t: Date.now(), m })));
+      if (!MSGS.some((x) => x.id === id)) MSGS.push(m);
+      ultimoId = id; $("#filtro").value = ""; drawTree(); drawList();
+      tarjeta(`<p class="regalo">🎄 ¡Listo! Ya cuelga del árbol</p>` + cuerpo(m) + `<div class="read-acts"><button class="btn gold" id="btn-responder">💌 Responderle con otro mensaje</button><button class="link-x" id="btn-ver-arbol">Ver el árbol</button></div>`);
+      $("#btn-responder").onclick = () => responder(m);
+      $("#btn-ver-arbol").onclick = () => { $("#m-read").hidden = true; $("#tree").scrollIntoView({ behavior: "smooth", block: "center" }); };
+    };
+    $("#d-eliminar").onclick = () => {
+      const email = pedirEmail(); if (!email) return;
+      if (!confirm("¿Eliminar este mensaje? No se va a colgar en el árbol.")) return;
+      enviar({ accion: "decidir", op: "eliminar", id, token, email });
+      tarjeta(`<div class="share"><h2>🗑 Mensaje eliminado</h2><p>No se va a colgar en el árbol.</p></div>`);
+    };
+  }
+
+  // ---------------- Mandar por WhatsApp ----------------
+  const WA_ICON = `<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>`;
+  const waTexto = (m) => `¡Hola ${m.para}! 🎄 Te escribí un mensaje navideño. Abrilo acá y colgalo en nuestro árbol 👉 ${linkMensaje(m)}`;
   const waHref = (m) => "https://wa.me/?text=" + encodeURIComponent(waTexto(m));
-  function avisar(m) {
+  function mandar(m) {
     let box = $("#m-share");
     if (!box) {
       box = document.createElement("div"); box.className = "modal"; box.id = "m-share";
-      box.addEventListener("click", (e) => { if (e.target === box) box.hidden = true; });
       document.body.appendChild(box);
     }
-    const para = m.para && m.para !== "Todo el equipo" ? esc(m.para) : "tus compañeros";
     box.innerHTML = `<div class="card-x share">
-      <button type="button" class="x" aria-label="Cerrar">×</button>
       <div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
-      <h2>¡Tu mensaje ya cuelga del árbol! 🎄</h2>
-      <p>¿Le avisás a <b>${para}</b>? Le llega un link que abre directo tu esfera.</p>
-      <a class="btn wa big" id="btn-wa" href="${waHref(m)}" target="_blank" rel="noopener">${WA_ICON} Avisale por WhatsApp</a>
-      <button class="btn ghost big" id="btn-copiar">🔗 Copiar link</button>
-      <button class="link-x" id="btn-luego">Ahora no</button>
+      <h2>Último paso: mandalo por WhatsApp 💬</h2>
+      <p>Tu mensaje <b>todavía no está en el árbol</b>. Mandáselo a <b>${esc(m.para)}</b>: cuando lo abra, un gerente o senior lo cuelga con un toque.</p>
+      <a class="btn wa big" id="btn-wa" href="${waHref(m)}" target="_blank" rel="noopener">${WA_ICON} Mandar por WhatsApp</a>
+      <button class="btn ghost big" id="btn-copiar">🔗 Copiar el link</button>
+      <button class="link-x" id="btn-luego">Lo mando después</button>
     </div>`;
-    box.querySelector(".x").onclick = () => (box.hidden = true);
-    $("#btn-luego").onclick = () => (box.hidden = true);
-    $("#btn-wa").addEventListener("click", () => setTimeout(() => (box.hidden = true), 400));
+    const cerrar = () => { box.hidden = true; drawMios(); };
+    $("#btn-luego").onclick = () => { cerrar(); toast("Queda en “Mis mensajes enviados”. Sin WhatsApp no se cuelga 😉", 4500); };
+    $("#btn-wa").addEventListener("click", () => setTimeout(() => { cerrar(); toast("¡Enviado! Se cuelga cuando lo acepten 🎄", 4000); }, 400));
     $("#btn-copiar").onclick = async () => {
-      try { await navigator.clipboard.writeText(waTexto(m)); toast("Link copiado 📋 Pegalo donde quieras"); }
+      try { await navigator.clipboard.writeText(waTexto(m)); toast("Link copiado 📋 Pegalo en WhatsApp"); }
       catch (e) { prompt("Copiá este texto:", waTexto(m)); }
     };
     box.hidden = false;
@@ -485,8 +573,8 @@
   $("#f-texto").oninput = () => ($("#f-cnt").textContent = $("#f-texto").value.length);
   $("#btn-escribir").onclick = () => {
     $("#f-nombre").value = localStorage.getItem("nav_nombre") || "";
-    $("#f-email").value = localStorage.getItem("nav_email") || "";
-    $("#f-tienda").value = $("#f-tienda").value || $("#tienda").value || "";
+    if ($("#f-email")) $("#f-email").value = localStorage.getItem("nav_email") || "";
+    $("#f-tienda").value = $("#f-tienda").value || $("#tienda").value || localStorage.getItem("nav_tienda") || "";
     $("#f-err").hidden = true; $("#m-form").hidden = false;
   };
   $$("[data-close]").forEach((b) => (b.onclick = () => (b.closest(".modal").hidden = true)));
@@ -494,35 +582,34 @@
 
   $("#f-msg").onsubmit = (e) => {
     e.preventDefault();
+    const err = (t, el) => { $("#f-err").textContent = t; $("#f-err").hidden = false; if (el) el.focus(); };
     const m = {
       id: Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4),
+      token: codigo(16), arbol: ARBOL,
       fecha: new Date().toISOString(),
-      nombre: $("#f-nombre").value.trim(), email: $("#f-email").value.trim().toLowerCase(), tienda: $("#f-tienda").value.trim(),
-      para: $("#f-para").value.trim() || "Todo el equipo",
+      nombre: $("#f-nombre").value.trim(), email: $("#f-email") ? $("#f-email").value.trim().toLowerCase() : "", tienda: $("#f-tienda").value.trim(),
+      para: $("#f-para").value.trim(),
       texto: $("#f-texto").value.trim().replace(/\s+/g, " "), color: colorSel
     };
     const bajo = (m.texto + " " + m.para + " " + m.nombre).toLowerCase();
-    if (PALABRAS_NO.some((p) => bajo.includes(p))) { $("#f-err").textContent = "Usemos mensajes lindos 💛 Revisá el texto, por favor."; $("#f-err").hidden = false; return; }
+    if (PALABRAS_NO.some((p) => bajo.includes(p))) return err("Usemos mensajes lindos 💛 Revisá el texto, por favor.");
+    if (!m.para) return err("¿Para quién es? Poné su nombre (o “Equipo …”).", $("#f-para"));
     if (m.texto.length < 3) return;
-    const dominios = CFG.EMAIL_DOMINIOS || ["farmatodo.com"];
-    const dom = (m.email.match(/^[^\s@]+@([^\s@]+)$/) || [])[1];
-    if (!dom || !dominios.includes(dom)) {
-      $("#f-err").textContent = `Para dejar tu mensaje usá tu email corporativo (@${dominios.join(" o @")}).`;
-      $("#f-err").hidden = false; $("#f-email").focus(); return;
-    }
-    localStorage.setItem("nav_email", m.email);
+    if (CFG.EMAIL_REQUERIDO && !emailOk(m.email)) return err(`Para dejar tu mensaje usá tu email corporativo (@${DOMINIOS.join(" o @")}).`, $("#f-email"));
+    if (!CFG.ENDPOINT) return err("El árbol todavía no está conectado a la planilla. Avisale a RRHH 🙏");
+    if (m.email) localStorage.setItem("nav_email", m.email);
     localStorage.setItem("nav_nombre", m.nombre);
-    localStorage.setItem(KEY_MIOS, JSON.stringify(misMensajes().concat(m)));
-    if (CFG.ENDPOINT) fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ accion: "mensaje" }, m)) }).catch(() => {});
+    if (m.tienda && !CFG.SIN_TIENDA) localStorage.setItem("nav_tienda", m.tienda);
+    localStorage.setItem(KEY_MIOS, JSON.stringify(leer(KEY_MIOS).concat(m)));
+    enviar(Object.assign({ accion: "mensaje" }, m));
     $("#m-form").hidden = true; $("#f-texto").value = ""; $("#f-para").value = ""; $("#f-cnt").textContent = 0;
-    ultimoId = m.id; $("#filtro").value = "";
-    loadMsgs().then(() => { $("#tree").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => avisar(m), 700); });
+    drawMios(); mandar(m);
   };
-  setInterval(() => { if (!$("#v-arbol").hidden && CFG.ENDPOINT && $("#m-form").hidden) loadMsgs(); }, 60000);
+  setInterval(() => { if (!$("#v-arbol").hidden && CFG.ENDPOINT && $("#m-form").hidden && $("#m-read").hidden) loadMsgs(); }, 60000);
 
   // ---------------- Arranque ----------------
   buildThumbs();
   // Para sitios con intro (oficina corporativa): la intro decide qué pestaña abrir.
-  window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click(), linkMensaje: linkM };
+  window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click(), linkMensaje: linkM ? linkM.id : null };
   if (!CFG.INTRO) setTab(linkM || location.hash === "#arbol" ? "arbol" : "marcos");
 })();

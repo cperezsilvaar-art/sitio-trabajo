@@ -179,11 +179,11 @@
     return buf;
   };
 
-  // Llegó desde un link de WhatsApp (#m=ID): primero su regalo, el video es opcional.
+  // Llegó desde un link de WhatsApp (#m=ID.CODIGO): primero su regalo, el video es opcional.
   if (window.NavApp && window.NavApp.linkMensaje) {
     const st = $("#intro-start");
-    st.querySelector("h1").textContent = "💌 ¡Te dejaron un mensaje en el árbol!";
-    st.querySelector(".s").textContent = "Un compañero colgó una esfera para vos. Tocá para abrirla.";
+    st.querySelector("h1").textContent = "💌 ¡Te mandaron un mensaje navideño!";
+    st.querySelector(".s").textContent = "Un compañero te escribió para el árbol. Tocá para abrirlo.";
     const b = document.createElement("button");
     b.className = "btn gold big"; b.id = "btn-regalo"; b.textContent = "🎁 Abrir mi mensaje";
     b.style.maxWidth = "320px";

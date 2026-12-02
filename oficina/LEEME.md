@@ -15,13 +15,13 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
    - "Que nos encuentre unidos…"
 
    Tiene botones de **Saltar** y **silencio**.
-3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Solo se pide nombre, para quién y el mensaje; todo figura como "Oficina corporativa".
+3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Se pide nombre, **email corporativo**, para quién y el mensaje; todo figura como "Oficina corporativa". El mensaje se manda **sí o sí por WhatsApp** y se cuelga cuando un gerente o senior lo acepta con su email (o lo elimina).
 
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 
 ## Personalizar
-- La dirección de la planilla se pega **solo en `navidad/config.js`**: oficina y tiendas comparten el mismo árbol. Sin planilla conectada los mensajes no se comparten (ver `navidad/LEEME.md`).
-- Quien entra desde un link de WhatsApp ve primero "💌 ¡Te dejaron un mensaje en el árbol!" y abre su esfera; el video queda como opción.
+- La dirección de la planilla se pega **solo en `navidad/config.js`**: oficina y tiendas usan la misma planilla pero son **dos árboles separados**. Sin planilla conectada los mensajes no se comparten (ver `navidad/LEEME.md`).
+- Quien entra desde un link de WhatsApp ve primero "💌 ¡Te mandaron un mensaje navideño!" y decide colgarlo o eliminarlo; el video queda como opción.
 - `IDEAS`: frases sugeridas en el formulario.
 
 Los marcos y el árbol son los mismos de `navidad/` (código compartido): una mejora allá se ve también acá.

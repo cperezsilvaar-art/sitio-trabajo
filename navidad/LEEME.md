@@ -14,20 +14,22 @@ Seis marcos con los colores del guion de entrega (azul noche, dorado y rojo):
 
 La tienda que se escribe aparece al pie del marco. Se usa la cámara del celular, con cuenta 3-2-1, o una foto de la galería. Se guarda o se comparte directo. **Las fotos no se suben a ningún lado.**
 
-## 🎄 Árbol de mensajes
-Cada colaborador escribe un mensaje (de, tienda, para quién, hasta 220 caracteres) y elige el color de su esfera. La esfera queda colgada en el árbol y al tocarla se lee como una tarjeta navideña. Abajo está la lista de mensajes, con filtro por tienda. Hay un filtro básico de malas palabras.
+## 🎄 Árbol de mensajes: se cuelga solo si lo acepta un gerente o senior
+Hay **dos árboles separados** que no se mezclan: el de **tiendas** (este sitio) y el de la **oficina corporativa** (`oficina/`).
 
-### 💌 Avisale por WhatsApp
-Al colgar su mensaje, la persona ve **"Avisale por WhatsApp"**. Se abre WhatsApp con un texto listo ("¡Hola Lara! 🎄 Te dejé un mensaje en nuestro árbol de Navidad. Abrilo acá 👉 link") para mandárselo al compañero. El link abre el sitio con **"💌 ¡Te dejaron un mensaje en el árbol!"** y la esfera como tarjeta, con un botón para **responderle**.
+1. **Escribir:** en tiendas cualquiera escribe (nombre, tienda, para quién, mensaje y color de esfera) **sin email**. En la oficina hace falta email corporativo. Hay un filtro básico de malas palabras.
+2. **Mandar por WhatsApp (sí o sí):** el mensaje **no** se cuelga solo: queda "esperando" y la persona ve **"Último paso: mandalo por WhatsApp"**. El link lleva un código secreto, así nadie puede abrir ni decidir sobre mensajes ajenos.
+3. **Colgar o eliminar:** quien abre el link ve el mensaje como tarjeta y elige **🎄 Colgarlo en el árbol** o **🗑 Eliminarlo**. Para decidir tiene que poner su **email corporativo**, o sea, lo hacen los **gerentes y seniors**. Quien no tiene email ve **"Reenviáselo a tu gerente por WhatsApp"**.
+4. Quien escribió ve en **📨 Mis mensajes enviados** si su mensaje está esperando, ya cuelga o no fue colgado, y puede reenviarlo.
 
 ## ⚠️ Conectar la planilla (obligatorio para usarlo)
-Los árboles arrancan **vacíos**. Hasta que se conecte la planilla, cada mensaje queda solo en el celular de quien lo escribe y los links de WhatsApp no le muestran nada al otro. **Una sola planilla sirve para los dos sitios** (tiendas y oficina comparten el árbol):
+Los árboles arrancan **vacíos**. Hasta que se conecte la planilla, cada mensaje queda solo en el celular de quien lo escribe y los links de WhatsApp no le muestran nada al otro. **Una sola planilla sirve para los dos sitios** (tiendas y oficina usan la misma planilla, pero cada una tiene su árbol; columna `arbol`):
 1. Crear una planilla de Google → **Extensiones → Apps Script** → borrar lo que haya y pegar `navidad/apps-script.gs` → Guardar.
 2. **⚙ Configuración del proyecto → Propiedades de la secuencia de comandos → Agregar propiedad**: `CLAVE_ADMIN` = una clave solo para vos (es la del panel de moderación).
 3. **Implementar → Nueva implementación → ⚙ Tipo: Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier persona* → **Implementar** → autorizar con tu cuenta.
 4. Copiar la URL que termina en `/exec` y pegarla en **`navidad/config.js` → `ENDPOINT`** (único lugar; la oficina la toma de ahí).
 
 ## 🛡️ Email corporativo y moderación
-- Para colgar un mensaje hay que poner un **email corporativo** (`@farmatodo.com`, se cambia en `navidad/config.js → EMAIL_DOMINIOS` y en `apps-script.gs → DOMINIOS`). El email **no se muestra** en el árbol ni viaja a los celulares: queda solo en la planilla.
-- **Panel de moderación:** `https://cperezsilvaar-art.github.io/sitio-trabajo/navidad/admin.html` → entrar con `CLAVE_ADMIN`. Muestra todos los mensajes con el email de quien los escribió, buscador, y botones **Ocultar / Volver a mostrar / Eliminar / Escribirle**.
-- También se puede moderar directo en la hoja `mensajes`: `FALSE` en `visible` oculta; borrar la fila elimina.
+- Para **colgar o eliminar** un mensaje hay que poner un **email corporativo** (`@farmatodo.com`, se cambia en `navidad/config.js → EMAIL_DOMINIOS` y en `apps-script.gs → DOMINIOS`). En la oficina también se pide para escribir. Los emails **no se muestran** en el árbol: quedan solo en la planilla (columnas `email` = quien escribió, `decidio` = quien lo colgó).
+- **Panel de moderación:** `https://cperezsilvaar-art.github.io/sitio-trabajo/navidad/admin.html` → entrar con `CLAVE_ADMIN`. Muestra los mensajes de los dos árboles (filtro tiendas/oficina), su estado (colgado, esperando u oculto), quién lo colgó, un buscador y botones **Ocultar / Colgar ya / Eliminar / Escribirle**.
+- También se puede moderar directo en la hoja `mensajes`: columna `estado` = `visible` / `pendiente` / `oculto`; borrar la fila elimina.

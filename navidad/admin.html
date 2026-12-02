@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Moderación · Árbol de Navidad</title>
-<link rel="stylesheet" href="navidad.css?v=202612021312">
+<link rel="stylesheet" href="navidad.css?v=202612021600">
 <style>
   body{min-height:100vh}
   .wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px;position:relative;z-index:1}
@@ -27,6 +27,7 @@
   .item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .item .acts button{padding:7px 12px;font-size:.85rem}
   .btn.danger{background:var(--red);color:#fff}
+  .tag.arb{background:#1f6b45}.tag.pend{background:#b07a1f}
   .tag{display:inline-block;background:#777;color:#fff;font-size:.7rem;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
   .err{color:#ffb4b4}
 </style>
@@ -34,7 +35,7 @@
 <body>
 <div class="wrap">
   <h1>🛡️ Moderación del árbol</h1>
-  <p class="sub">Solo para RRHH. Acá ves todos los mensajes con el email de quien los escribió, y podés ocultarlos o eliminarlos.</p>
+  <p class="sub">Solo para RRHH. Acá ves los mensajes de los dos árboles (tiendas y oficina): los colgados, los que esperan que un gerente o senior los cuelgue desde WhatsApp, y quién colgó cada uno. Podés ocultarlos o eliminarlos.</p>
 
   <div class="login" id="login">
     <label style="color:var(--gold2);font-weight:700;font-size:.9rem">Clave de moderación
@@ -48,7 +49,8 @@
     <div class="stats" id="stats"></div>
     <div class="bar">
       <input id="buscar" placeholder="Buscar por texto, nombre, email o tienda…">
-      <select id="ver"><option value="todos">Todos</option><option value="visibles">Visibles</option><option value="ocultos">Ocultos</option></select>
+      <select id="arbol"><option value="">Los dos árboles</option><option value="tiendas">🏪 Tiendas</option><option value="oficina">🏢 Oficina corporativa</option></select>
+      <select id="ver"><option value="todos">Todos</option><option value="visible">Colgados</option><option value="pendiente">Esperando por WhatsApp</option><option value="oculto">Ocultos</option></select>
       <button class="btn ghost" id="btn-recargar">↻ Actualizar</button>
       <button class="btn ghost" id="btn-salir">Salir</button>
     </div>
@@ -57,7 +59,7 @@
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=202612021312"></script>
+<script src="config.js?v=202612021600"></script>
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -88,22 +90,25 @@
   }
 
   function dibujar() {
-    const q = $("#buscar").value.trim().toLowerCase(), ver = $("#ver").value;
-    const vis = MSGS.filter((m) => m.visible).length;
-    $("#stats").innerHTML = `<span>Total <b>${MSGS.length}</b></span><span>Visibles <b>${vis}</b></span><span>Ocultos <b>${MSGS.length - vis}</b></span>`;
-    const list = MSGS.filter((m) => (ver === "todos" || (ver === "visibles") === m.visible) &&
-      (!q || [m.texto, m.nombre, m.email, m.tienda, m.para].join(" ").toLowerCase().includes(q)));
+    const q = $("#buscar").value.trim().toLowerCase(), ver = $("#ver").value, arb = $("#arbol").value;
+    const deArbol = MSGS.filter((m) => !arb || (m.arbol || "tiendas") === arb);
+    const cuenta = (e) => deArbol.filter((m) => m.estado === e).length;
+    $("#stats").innerHTML = `<span>Total <b>${deArbol.length}</b></span><span>Colgados <b>${cuenta("visible")}</b></span><span>Esperando <b>${cuenta("pendiente")}</b></span><span>Ocultos <b>${cuenta("oculto")}</b></span>`;
+    const list = deArbol.filter((m) => (ver === "todos" || m.estado === ver) &&
+      (!q || [m.texto, m.nombre, m.email, m.tienda, m.para, m.decidio].join(" ").toLowerCase().includes(q)));
+    const ARB = { tiendas: "🏪 Tiendas", oficina: "🏢 Oficina" };
     $("#lista").innerHTML = list.map((m) => `
-      <div class="item ${m.visible ? "" : "oculto"}" data-id="${esc(m.id)}">
-        <p class="txt">“${esc(m.texto)}”${m.visible ? "" : '<span class="tag">OCULTO</span>'}</p>
-        <div class="meta">De <b>${esc(m.nombre)}</b> · <span class="mail">${esc(m.email || "sin email")}</span><br>
-          ${esc(m.tienda)} → para ${esc(m.para)} · ${new Date(m.fecha).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</div>
+      <div class="item ${m.estado === "visible" ? "" : "oculto"}" data-id="${esc(m.id)}">
+        <p class="txt">“${esc(m.texto)}”<span class="tag arb">${ARB[m.arbol] || ARB.tiendas}</span>${m.estado === "pendiente" ? '<span class="tag pend">ESPERANDO</span>' : m.estado === "oculto" ? '<span class="tag">OCULTO</span>' : ""}</p>
+        <div class="meta">De <b>${esc(m.nombre)}</b>${m.email ? ` · <span class="mail">${esc(m.email)}</span>` : ""}<br>
+          ${esc(m.tienda)} → para ${esc(m.para)} · ${new Date(m.fecha).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
+          ${m.decidio ? `<br>🎄 Lo colgó <span class="mail">${esc(m.decidio)}</span>` : ""}</div>
         <div class="acts">
-          <button class="btn ghost" data-op="${m.visible ? "ocultar" : "mostrar"}">${m.visible ? "🙈 Ocultar" : "👁 Volver a mostrar"}</button>
+          <button class="btn ghost" data-op="${m.estado === "visible" ? "ocultar" : "mostrar"}">${m.estado === "visible" ? "🙈 Ocultar" : m.estado === "pendiente" ? "🎄 Colgar ya" : "👁 Volver a mostrar"}</button>
           <button class="btn danger" data-op="eliminar">🗑 Eliminar</button>
           ${m.email ? `<a class="btn ghost" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Tu mensaje en el árbol de Navidad")}">✉ Escribirle</a>` : ""}
         </div>
-      </div>`).join("") || `<p class="sub">No hay mensajes${q || ver !== "todos" ? " con ese filtro" : " todavía"}.</p>`;
+      </div>`).join("") || `<p class="sub">No hay mensajes${q || ver !== "todos" || arb ? " con ese filtro" : " todavía"}.</p>`;
     document.querySelectorAll("#lista [data-op]").forEach((b) => (b.onclick = () => moderar(b.closest(".item").dataset.id, b.dataset.op)));
   }
 
@@ -111,13 +116,13 @@
     if (op === "eliminar" && !confirm("¿Eliminar este mensaje para siempre? No se puede deshacer.")) return;
     // Apps Script no responde a pedidos CORS de escritura: enviamos y volvemos a leer.
     await fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ accion: "moderar", clave, id, op }) }).catch(() => {});
-    toast(op === "eliminar" ? "Mensaje eliminado 🗑" : op === "ocultar" ? "Mensaje oculto 🙈" : "Mensaje visible de nuevo 👁");
+    toast(op === "eliminar" ? "Mensaje eliminado 🗑" : op === "ocultar" ? "Mensaje oculto 🙈" : "Mensaje colgado 🎄");
     setTimeout(cargar, 700);
   }
 
   $("#btn-entrar").onclick = () => { clave = $("#clave").value; $("#login-err").hidden = true; cargar(); };
   $("#clave").onkeydown = (e) => { if (e.key === "Enter") $("#btn-entrar").click(); };
-  $("#buscar").oninput = dibujar; $("#ver").onchange = dibujar;
+  $("#buscar").oninput = dibujar; $("#ver").onchange = dibujar; $("#arbol").onchange = dibujar;
   $("#btn-recargar").onclick = cargar;
   $("#btn-salir").onclick = () => { sessionStorage.removeItem("nav_admin"); clave = ""; location.reload(); };
   if (clave) cargar();

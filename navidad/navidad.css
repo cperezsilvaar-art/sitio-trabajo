@@ -131,3 +131,25 @@ footer .feliz{font-family:var(--serif);font-style:italic;color:#fff;font-size:1.
 .read-acts .btn{width:100%}
 .regalo{background:var(--red);color:#fff;font-weight:800;border-radius:10px;padding:8px 10px;margin:0 0 14px;font-size:.95rem}
 .hint-email{font-size:.75rem;color:var(--muted);margin:4px 0 0}
+/* Mis mensajes enviados y decisión colgar/eliminar */
+.mios{margin:14px 0 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px}
+.mios h3{margin:0 0 8px;font-size:.95rem;color:var(--gold2)}
+.mio{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mio:first-of-type{border-top:0}
+.mio>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.85rem}
+.mio span{color:#d9e2fa;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mio em{font-style:normal;font-size:.78rem;color:var(--muted)}
+.mio em.ok{color:#9fe0b0}.mio em.no{color:#ffb4b4}
+.btn.wa.mini{padding:8px;border-radius:50%;flex:none;display:inline-flex}
+.decidir{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(216,178,94,.5);text-align:center}
+.decidir .lbl{margin:0;font-weight:800;color:var(--gold2)}
+.decidir .fine{margin:2px 0 8px}
+.decidir input{text-align:center}
+.read-acts.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.read-acts .link-x{display:block;width:100%}
+.decidir .link-x{display:block;font-size:.82rem}
+.xmas .decidir .lbl{color:#b3262b}
+.xmas .decidir .fine,.xmas .link-x{color:#5b6478}
+.xmas .decidir input{background:#fff;color:#14213d;border:1.5px solid #d8b25e}
+.xmas .btn.ghost{background:#fff;color:#b3262b;border:1.5px solid #b3262b}
+.xmas .read-acts .fine,.xmas>div>.fine{color:#5b6478}
