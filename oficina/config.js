@@ -4,6 +4,7 @@
 Object.assign(window.NAV_CONFIG, {
   INTRO: true,
   MUSICA: "navidad",                      // música navideña con campanitas
+  MENSAJES: null,                         // en oficina el mensaje es libre
   ARBOL: "oficina",                       // árbol propio, no se mezcla con el de las tiendas
   EMAIL_REQUERIDO: true,                  // para escribir hace falta email corporativo
   APRUEBA_GERENTE: false,                 // lo cuelga quien recibe el mensaje, sin aprobación de gerente/senior                            // muestra la intro con música al entrar

@@ -426,7 +426,7 @@
       const [px, py] = SLOTS[i];
       const col = COLORES[m.color] || COLORES.rojo;
       const cls = "orn" + (m.id === ultimoId ? " new" : "") + (mios.has(m.id) ? " mine" : "");
-      s += `<g class="${cls}" data-id="${esc(m.id)}" tabindex="0" role="button" aria-label="Mensaje de ${esc(m.nombre)}">
+      s += `<g class="${cls}" data-id="${esc(m.id)}" tabindex="0" role="button" aria-label="De: ${esc(m.nombre)} · Para: ${esc(m.para)}"><title>De: ${esc(m.nombre)} · Para: ${esc(m.para)}</title>
         <line x1="${px.toFixed(1)}" y1="${(py - 14).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(py - 9).toFixed(1)}" stroke="#d8b25e" stroke-width="1"/>
         <rect x="${(px - 3).toFixed(1)}" y="${(py - 11).toFixed(1)}" width="6" height="4" rx="1" fill="#b99545"/>
         <circle class="ball" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8.5" fill="${col}"/>
@@ -479,10 +479,13 @@
     $("#read-body").innerHTML = html;
     $("#m-read").hidden = false;
   }
-  const cuerpo = (m) => `<div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
-      <p class="para">Para: ${esc(m.para || "Todo el equipo")}</p>
+  // La esfera grande muestra De: y Para:, y abajo el mensaje.
+  const cuerpo = (m) => `<div class="bola ${m.color === "dorado" || m.color === "plata" ? "clara" : ""}" style="--c:${COLORES[m.color] || COLORES.rojo}">
+        <span class="lb">De:</span><b>${esc(m.nombre)}</b>
+        <span class="lb">Para:</span><b>${esc(m.para || "Todo el equipo")}</b>
+      </div>
       <p class="texto">“${esc(m.texto)}”</p>
-      <p class="de">${esc(m.nombre)}</p><p class="tienda">${esc(m.tienda)}</p>`;
+      <p class="tienda">${esc(m.tienda)}</p>`;
 
   function openMsg(id) {
     const m = MSGS.find((x) => x.id === id); if (!m) return;
@@ -597,6 +600,16 @@
   let colorSel = "rojo";
   $("#colors").innerHTML = Object.entries(COLORES).map(([k, v]) => `<button type="button" data-c="${k}" style="background:${v}" aria-label="${k}" class="${k === colorSel ? "on" : ""}"></button>`).join("");
   $$("#colors button").forEach((b) => (b.onclick = () => { colorSel = b.dataset.c; $$("#colors button").forEach((x) => x.classList.toggle("on", x === b)); }));
+  // Mensajes predeterminados (tiendas): se elige una frase, sin texto libre.
+  const PREDEF = CFG.MENSAJES && CFG.MENSAJES.length ? CFG.MENSAJES : null;
+  if (PREDEF) {
+    const ta = $("#f-texto"); ta.required = false;
+    ta.closest("label").hidden = true; $("#ideas").hidden = true; $(".counter").hidden = true;
+    const box = document.createElement("div"); box.className = "predef"; box.id = "predef";
+    box.innerHTML = `<p class="lbl">Elegí tu mensaje</p>` + PREDEF.map((t, i) => `<button type="button" data-i="${i}">${esc(t)}</button>`).join("");
+    $("#ideas").insertAdjacentElement("afterend", box);
+    $$("#predef button").forEach((b) => (b.onclick = () => { ta.value = PREDEF[+b.dataset.i]; $$("#predef button").forEach((x) => x.classList.toggle("on", x === b)); $("#f-err").hidden = true; }));
+  }
   $("#ideas").innerHTML = IDEAS.map((t) => `<button type="button">${esc(t)}</button>`).join("");
   $$("#ideas button").forEach((b) => (b.onclick = () => { $("#f-texto").value = b.textContent; $("#f-cnt").textContent = b.textContent.length; }));
   $("#f-texto").oninput = () => ($("#f-cnt").textContent = $("#f-texto").value.length);
@@ -623,6 +636,7 @@
     const bajo = (m.texto + " " + m.para + " " + m.nombre).toLowerCase();
     if (PALABRAS_NO.some((p) => bajo.includes(p))) return err("Usemos mensajes lindos 💛 Revisá el texto, por favor.");
     if (!m.para) return err("¿Para quién es? Poné su nombre (o “Equipo …”).", $("#f-para"));
+    if (PREDEF && !PREDEF.includes(m.texto)) return err("Elegí uno de los mensajes 👆");
     if (m.texto.length < 3) return;
     if (CFG.EMAIL_REQUERIDO && !emailOk(m.email)) return err(`Para dejar tu mensaje usá tu email corporativo (@${DOMINIOS.join(" o @")}).`, $("#f-email"));
     if (m.email) localStorage.setItem("nav_email", m.email);
@@ -630,7 +644,7 @@
     if (m.tienda && !CFG.SIN_TIENDA) localStorage.setItem("nav_tienda", m.tienda);
     localStorage.setItem(KEY_MIOS, JSON.stringify(leer(KEY_MIOS).concat(m)));
     enviar(Object.assign({ accion: "mensaje" }, m));
-    $("#m-form").hidden = true; $("#f-texto").value = ""; $("#f-para").value = ""; $("#f-cnt").textContent = 0;
+    $("#m-form").hidden = true; $("#f-texto").value = ""; $("#f-para").value = ""; $("#f-cnt").textContent = 0; $$("#predef button").forEach((x) => x.classList.remove("on"));
     drawMios(); mandar(m);
   };
   setInterval(() => { if (!$("#v-arbol").hidden && CFG.ENDPOINT && $("#m-form").hidden && $("#m-read").hidden) loadMsgs(); }, 60000);

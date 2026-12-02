@@ -6,7 +6,18 @@ window.NAV_CONFIG = {
   ANIO_NUEVO: 2027,
   INTRO: true,                       // intro tipo video al entrar
   MUSICA: "energia",                 // música motivacional (pop/dance), no la típica de Navidad
-  ARBOL: "tiendas",                  // árbol de las tiendas: cualquiera escribe, sin email
+  ARBOL: "tiendas",
+  // Mensajes predeterminados: en tiendas no hay texto libre, se elige uno de estos.
+  MENSAJES: [
+    "¡Gracias por este año juntos! 🎄",
+    "Fue un placer trabajar con vos",
+    "Gracias por darme siempre una mano 🤝",
+    "¡Qué buen equipo hicimos este año! 💪",
+    "Gracias por cada sonrisa al cliente 😊",
+    "Te deseo una Navidad llena de alegría ✨",
+    "Por un 2027 lleno de logros juntos 🚀",
+    "¡Feliz Navidad y próspero Año Nuevo! 🎁"
+  ],                  // árbol de las tiendas: cualquiera escribe, sin email
   EMAIL_REQUERIDO: false,
   APRUEBA_GERENTE: true,             // en tiendas cuelga un gerente o senior (con email corporativo)
   EMAIL_DOMINIOS: ["farmatodo.com"], // emails corporativos: con estos se cuelgan los mensajes (gerentes y seniors)

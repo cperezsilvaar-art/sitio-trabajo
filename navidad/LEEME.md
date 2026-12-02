@@ -20,7 +20,7 @@ La tienda que se escribe aparece al pie del marco. Se usa la cámara del celular
 ## 🎄 Árbol de mensajes: se cuelga solo si lo acepta un gerente o senior
 Hay **dos árboles separados** que no se mezclan: el de **tiendas** (este sitio) y el de la **oficina corporativa** (`oficina/`).
 
-1. **Escribir:** en tiendas cualquiera escribe (nombre, tienda, para quién, mensaje y color de esfera) **sin email**. En la oficina hace falta email corporativo. Hay un filtro básico de malas palabras.
+1. **Escribir:** en tiendas cualquiera escribe (nombre, tienda, para quién y color de esfera) **sin email**, y **elige uno de los mensajes predeterminados** (no hay texto libre; la lista está en `navidad/config.js → MENSAJES`). La esfera muestra **De:** y **Para:**. En la oficina hace falta email corporativo. Hay un filtro básico de malas palabras.
 2. **Mandar por WhatsApp (sí o sí):** el mensaje **no** se cuelga solo: queda "esperando" y la persona ve **"Último paso: mandalo por WhatsApp"**. El link lleva un código secreto, así nadie puede abrir ni decidir sobre mensajes ajenos.
 3. **Colgar o eliminar:** quien abre el link ve el mensaje como tarjeta y elige **🎄 Colgarlo en el árbol** o **🗑 Eliminarlo**. En **tiendas**, para decidir tiene que poner su **email corporativo**, o sea, lo hacen los **gerentes y seniors**. En **oficina** decide directamente quien lo recibe (`oficina/config.js → APRUEBA_GERENTE: false`). Quien no tiene email ve **"Reenviáselo a tu gerente por WhatsApp"**.
 4. Quien escribió ve en **📨 Mis mensajes enviados** si su mensaje está esperando, ya cuelga o no fue colgado, y puede reenviarlo.

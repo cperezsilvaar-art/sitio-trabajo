@@ -153,3 +153,16 @@ footer .feliz{font-family:var(--serif);font-style:italic;color:#fff;font-size:1.
 .xmas .decidir input{background:#fff;color:#14213d;border:1.5px solid #d8b25e}
 .xmas .btn.ghost{background:#fff;color:#b3262b;border:1.5px solid #b3262b}
 .xmas .read-acts .fine,.xmas>div>.fine{color:#5b6478}
+/* Esfera grande con De: y Para: */
+.bola{--c:#e23b3b;position:relative;width:190px;height:190px;border-radius:50%;margin:30px auto 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff;text-align:center;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,0) 38%),var(--c);box-shadow:inset -14px -16px 0 rgba(0,0,0,.16),0 0 0 4px var(--gold),0 10px 24px rgba(0,0,0,.25)}
+.bola::before{content:"";position:absolute;top:-16px;left:50%;width:30px;height:18px;margin-left:-15px;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,#b99545,#f3d58b,#b99545)}
+.bola::after{content:"";position:absolute;top:-30px;left:50%;width:16px;height:16px;margin-left:-8px;border:3px solid #b99545;border-radius:50%}
+.bola .lb{font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.bola b{font-size:1.15rem;line-height:1.15;margin:0 0 8px;max-width:150px;overflow-wrap:anywhere}
+.bola b:last-child{margin-bottom:0}
+.bola.clara{color:#14213d}
+.predef{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.predef .lbl{margin:0 0 2px}
+.predef button{text-align:left;border:1.5px solid rgba(216,178,94,.55);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:10px 12px;font-size:.92rem;cursor:pointer;font-family:inherit}
+.predef button.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:800}
