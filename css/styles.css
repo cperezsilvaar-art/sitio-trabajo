@@ -136,6 +136,8 @@ label.check input { width: auto; }
 .role-APB { --rc: #7c3aed; } .role-DERMO { --rc: #db2777; } .role-ASESORA { --rc: #059669; } .role-NA { --rc: #9ca3af; }
 .z-gt .card { width: 220px; }
 .dt-col { display: flex; flex-direction: column; gap: 10px; }
+.z-bloq { background: #f8f8fb; border-style: dashed; }
+.role-BLOQ { --rc: #64748b; }
 .card-facts { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eef0f3; display: grid; gap: 1px; font-size: 12px; color: #4b5563; }
 .card-facts i { font-style: normal; color: var(--muted); display: inline-block; min-width: 52px; }
 .card.is-vacant { background: repeating-linear-gradient(45deg, #fff, #fff 8px, #f6f7f9 8px, #f6f7f9 16px); }
