@@ -2,7 +2,7 @@
 // ENDPOINT: pegá acá la URL /exec de la Web App de Google Apps Script (ver navidad/LEEME.md).
 // Es la ÚNICA dirección: la usan las tiendas y la oficina corporativa (misma planilla, DOS árboles separados).
 window.NAV_CONFIG = {
-  ENDPOINT: "",
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbyeaEx1hq07z_1xptA6oC64TkYLrhO1cB652V-FZSbOBVdCTmg7gE0cpRWIZd2RvSRvZQ/exec",
   ANIO_NUEVO: 2027,
   ARBOL: "tiendas",                  // árbol de las tiendas: cualquiera escribe, sin email
   EMAIL_REQUERIDO: false,

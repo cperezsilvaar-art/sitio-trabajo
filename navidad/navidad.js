@@ -357,7 +357,9 @@
       try {
         const srv = (await api({ accion: "mensajes", arbol: ARBOL })).mensajes || [];
         const ids = new Set(srv.map((m) => m.id));
-        MSGS = srv.concat(colgadosRecien().filter((m) => !ids.has(m.id)));
+        // + los recién colgados y los que este celular colgó antes de conectar la planilla
+        const extra = colgadosRecien().concat(leer(KEY_ARBOL).filter((m) => (m.arbol || "tiendas") === ARBOL));
+        MSGS = srv.concat(extra.filter((m, i) => !ids.has(m.id) && extra.findIndex((x) => x.id === m.id) === i));
         modo = "real";
       } catch (e) { MSGS = []; modo = "sin conexión"; }
     }
