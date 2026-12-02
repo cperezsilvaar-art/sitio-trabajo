@@ -20,7 +20,7 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 
 ## Personalizar
-- La dirección de la planilla se pega **solo en `navidad/config.js`**: oficina y tiendas usan la misma planilla pero son **dos árboles separados**. Sin planilla conectada los mensajes no se comparten (ver `navidad/LEEME.md`).
+- La dirección de la planilla se pega **solo en `navidad/config.js`**: oficina y tiendas usan la misma planilla pero son **dos árboles separados**. Sin planilla funciona igual: el mensaje viaja en el link de WhatsApp y se cuelga en el árbol del celular de quien lo acepta (ver `navidad/LEEME.md`).
 - Quien entra desde un link de WhatsApp ve primero "💌 ¡Te mandaron un mensaje navideño!" y decide colgarlo o eliminarlo; el video queda como opción.
 - `IDEAS`: frases sugeridas en el formulario.
 

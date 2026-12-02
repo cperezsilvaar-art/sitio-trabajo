@@ -22,8 +22,9 @@ Hay **dos árboles separados** que no se mezclan: el de **tiendas** (este sitio)
 3. **Colgar o eliminar:** quien abre el link ve el mensaje como tarjeta y elige **🎄 Colgarlo en el árbol** o **🗑 Eliminarlo**. Para decidir tiene que poner su **email corporativo**, o sea, lo hacen los **gerentes y seniors**. Quien no tiene email ve **"Reenviáselo a tu gerente por WhatsApp"**.
 4. Quien escribió ve en **📨 Mis mensajes enviados** si su mensaje está esperando, ya cuelga o no fue colgado, y puede reenviarlo.
 
-## ⚠️ Conectar la planilla (obligatorio para usarlo)
-Los árboles arrancan **vacíos**. Hasta que se conecte la planilla, cada mensaje queda solo en el celular de quien lo escribe y los links de WhatsApp no le muestran nada al otro. **Una sola planilla sirve para los dos sitios** (tiendas y oficina usan la misma planilla, pero cada una tiene su árbol; columna `arbol`):
+## 📱 Sin planilla (como está hoy) o con planilla (opcional)
+- **Sin planilla** (`ENDPOINT` vacío): funciona igual. El mensaje viaja **completo dentro del link de WhatsApp**. Quien lo recibe lo cuelga o elimina (con email corporativo) y queda en **el árbol de su celular**. No hay árbol compartido entre todos ni panel de moderación, pero tampoco hay que instalar nada.
+- **Con planilla** (opcional, más adelante): todos ven **el mismo árbol** de su sitio, y RRHH puede moderar desde `admin.html`. Los pasos para conectarla:
 1. Crear una planilla de Google → **Extensiones → Apps Script** → borrar lo que haya y pegar `navidad/apps-script.gs` → Guardar.
 2. **⚙ Configuración del proyecto → Propiedades de la secuencia de comandos → Agregar propiedad**: `CLAVE_ADMIN` = una clave solo para vos (es la del panel de moderación).
 3. **Implementar → Nueva implementación → ⚙ Tipo: Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier persona* → **Implementar** → autorizar con tu cuenta.

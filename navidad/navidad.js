@@ -10,11 +10,22 @@
   $("#anio").textContent = ANIO;
   $("#lista-tiendas").innerHTML = CFG.TIENDAS.map((t) => `<option value="${esc(t)}">`).join("");
 
-  // Link recibido por WhatsApp: ...#m=ID.CODIGO abre ese mensaje para decidir si se cuelga.
-  const hm = location.hash.match(/^#m=([\w-]+)(?:\.([\w-]+))?/);
-  const linkM = hm ? { id: hm[1], token: hm[2] || "" } : null;
+  // Link recibido por WhatsApp. Dos formatos:
+  //  - con planilla:  #m=ID.CODIGO  (el mensaje está guardado en la planilla)
+  //  - sin planilla:  #c=CARTA      (el mensaje viaja completo dentro del link)
+  const b64 = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64 = (t) => decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))));
+  const empacar = (m) => b64(JSON.stringify([m.id, m.arbol, m.nombre, m.tienda, m.para, m.texto, m.color, m.fecha]));
+  const desempacar = (t) => {
+    try {
+      const a = JSON.parse(unb64(t)), c = (v, n) => String(v == null ? "" : v).slice(0, n);
+      return { id: c(a[0], 20), arbol: c(a[1], 10), nombre: c(a[2], 40), tienda: c(a[3], 30), para: c(a[4], 40), texto: c(a[5], 220), color: c(a[6], 10), fecha: c(a[7], 30) };
+    } catch (e) { return null; }
+  };
+  const hm = location.hash.match(/^#m=([\w-]+)(?:\.([\w-]+))?/), hc = location.hash.match(/^#c=([\w-]+)/);
+  const linkM = hm ? { id: hm[1], token: hm[2] || "" } : hc ? { carta: hc[1] } : null;
   let pendiente = linkM;
-  const linkMensaje = (m) => location.origin + location.pathname + "#m=" + m.id + "." + m.token;
+  const linkMensaje = (m) => location.origin + location.pathname + (CFG.ENDPOINT ? "#m=" + m.id + "." + m.token : "#c=" + empacar(m));
 
   // ---------------- Pestañas ----------------
   function setTab(t) {
@@ -324,7 +335,7 @@
   const COLORES = { rojo: "#e23b3b", dorado: "#d8b25e", azul: "#3fa7b5", plata: "#c9d1e3" };
   const IDEAS = CFG.IDEAS || ["¡Gracias por este año juntos!", "Fue un placer trabajar con vos", "¡Feliz Navidad, equipo!", `Por un ${ANIO} lleno de logros`, "Gracias por cada sonrisa al cliente"];
   const PALABRAS_NO = ["boludo", "pelotudo", "idiota", "forro", "mierda", "puta", "concha", "tarado", "imbecil", "imbécil", "pendejo", "garca"];
-  const KEY_MIOS = "nav_mensajes", KEY_COLG = "nav_colgados";
+  const KEY_MIOS = "nav_mensajes", KEY_COLG = "nav_colgados", KEY_ARBOL = "nav_arbol", KEY_BORRADOS = "nav_borrados";
   const ARBOL = CFG.ARBOL || "tiendas";
   const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
   // Mis mensajes enviados en ESTE árbol
@@ -334,14 +345,14 @@
   const codigo = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
   const api = async (params) => { const u = new URL(CFG.ENDPOINT); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v)); return (await fetch(u.toString())).json(); };
   // Apps Script no deja leer la respuesta de un POST desde el navegador: se envía y se vuelve a leer.
-  const enviar = (o) => fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(() => {});
+  const enviar = (o) => CFG.ENDPOINT && fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(() => {});
   const DOMINIOS = CFG.EMAIL_DOMINIOS || ["farmatodo.com"];
   const emailOk = (e) => DOMINIOS.includes((String(e).match(/^[^\s@]+@([^\s@]+)$/) || [])[1]);
 
   let MSGS = [], modo = "local", ultimoId = null;
 
   async function loadMsgs() {
-    if (!CFG.ENDPOINT) { modo = "local"; MSGS = []; }
+    if (!CFG.ENDPOINT) { modo = "local"; MSGS = leer(KEY_ARBOL).filter((m) => (m.arbol || "tiendas") === ARBOL); }
     else {
       try {
         const srv = (await api({ accion: "mensajes", arbol: ARBOL })).mensajes || [];
@@ -356,8 +367,8 @@
     f.innerHTML = `<option value="">${CFG.FILTRO_TODOS || "Todas las tiendas"}</option>` + tiendas.map((t) => `<option>${esc(t)}</option>`).join("");
     f.value = tiendas.includes(v) ? v : "";
     drawTree(); drawList(); drawMios();
-    if (pendiente) { const p = pendiente; pendiente = null; abrirLink(p.id, p.token); }
-    $("#modo").textContent = modo === "sin conexión" ? "Sin conexión: probá de nuevo en un rato." : modo === "local" ? "⚠️ El árbol todavía no está conectado a la planilla: los mensajes no se guardan." : "";
+    if (pendiente) { const p = pendiente; pendiente = null; abrirLink(p); }
+    $("#modo").textContent = modo === "sin conexión" ? "Sin conexión: probá de nuevo en un rato." : modo === "local" ? "🎄 En este árbol se cuelgan los mensajes que te mandan por WhatsApp y vos aceptás." : "";
   }
   $("#filtro").onchange = () => { drawTree(); drawList(); };
   const visibles = () => { const t = $("#filtro").value; return MSGS.filter((m) => !t || m.tienda === t); };
@@ -441,11 +452,11 @@
     const mios = misMensajes().slice(-8).reverse();
     if (!mios.length) { box.hidden = true; return; }
     box.hidden = false;
-    const colg = new Set(MSGS.map((m) => m.id));
+    const colg = new Set(CFG.ENDPOINT ? MSGS.map((m) => m.id) : []);
     box.innerHTML = `<h3>📨 Mis mensajes enviados</h3>` + mios.map((m) => {
       const ok = colg.has(m.id);
       return `<div class="mio" data-id="${esc(m.id)}"><div><b>Para ${esc(m.para)}</b><span>“${esc(m.texto.length > 60 ? m.texto.slice(0, 58) + "…" : m.texto)}”</span>
-        <em class="${ok ? "ok" : ""}">${ok ? "🎄 Ya cuelga del árbol" : "⏳ Esperando que un gerente o senior lo cuelgue"}</em></div>
+        <em class="${ok ? "ok" : ""}">${ok ? "🎄 Ya cuelga del árbol" : CFG.ENDPOINT ? "⏳ Esperando que un gerente o senior lo cuelgue" : "💬 Se cuelga cuando un gerente o senior lo acepte"}</em></div>
         ${ok ? "" : `<a class="btn wa mini" href="${waHref(m)}" target="_blank" rel="noopener" title="Reenviar por WhatsApp">${WA_ICON}</a>`}</div>`;
     }).join("");
     // Los que no están colgados: ¿siguen esperando o los eliminaron?
@@ -478,12 +489,22 @@
   function responder(m) { $("#m-read").hidden = true; $("#btn-escribir").click(); $("#f-para").value = m.nombre; }
 
   // ---------------- Link de WhatsApp: colgar o eliminar ----------------
-  async function abrirLink(id, token) {
-    if (!token) { toast("El link está incompleto. Pedile a quien te lo mandó que lo reenvíe 🙏", 5000); return; }
-    if (!CFG.ENDPOINT) { toast("Este árbol todavía no está conectado a la planilla.", 4500); return; }
-    let j;
-    try { j = await api({ accion: "ver", id, token }); } catch (e) { toast("Sin conexión. Probá de nuevo en un rato 🙏", 4500); return; }
-    const m = j.mensaje;
+  async function abrirLink(link) {
+    let m, id, token;
+    if (link.carta) { // sin planilla: el mensaje viene en el link y se cuelga en el árbol de este celular
+      m = desempacar(link.carta);
+      if (!m || !m.id || !m.texto) { toast("El link está incompleto. Pedile a quien te lo mandó que lo reenvíe 🙏", 5000); return; }
+      m.arbol = ARBOL; id = m.id;
+      m.estado = leer(KEY_ARBOL).some((x) => x.id === id) ? "visible" : leer(KEY_BORRADOS).includes(id) ? "borrado" : "pendiente";
+      if (m.estado === "borrado") m = null;
+    } else {
+      id = link.id; token = link.token;
+      if (!token) { toast("El link está incompleto. Pedile a quien te lo mandó que lo reenvíe 🙏", 5000); return; }
+      if (!CFG.ENDPOINT) { toast("Este link es de cuando el árbol usaba la planilla. Pedile que te lo reenvíe 🙏", 5000); return; }
+      let j;
+      try { j = await api({ accion: "ver", id, token }); } catch (e) { toast("Sin conexión. Probá de nuevo en un rato 🙏", 4500); return; }
+      m = j.mensaje;
+    }
     if (!m) { tarjeta(`<div class="share"><h2>🍂 Este mensaje ya no está</h2><p>Lo eliminaron o el link está incompleto.</p></div>`); return; }
     if (m.estado === "visible") {
       if (!MSGS.some((x) => x.id === id)) { MSGS.push(m); drawTree(); drawList(); }
@@ -498,7 +519,7 @@
         <div class="read-acts"><a class="btn wa" href="${waHref(mio)}" target="_blank" rel="noopener">${WA_ICON} Mandarlo por WhatsApp</a></div>`);
       return;
     }
-    const fwd = "https://wa.me/?text=" + encodeURIComponent(`🎄 ${m.nombre} me mandó un mensaje navideño para el árbol${m.tienda ? " de " + m.tienda : ""}. ¿Lo podés colgar vos? 👉 ${linkMensaje({ id, token })}`);
+    const fwd = "https://wa.me/?text=" + encodeURIComponent(`🎄 ${m.nombre} me mandó un mensaje navideño para el árbol${m.tienda ? " de " + m.tienda : ""}. ¿Lo podés colgar vos? 👉 ${link.carta ? location.origin + location.pathname + "#c=" + link.carta : linkMensaje({ id, token })}`);
     tarjeta(`<p class="regalo">💌 ¡Te mandaron un mensaje navideño!</p>` + cuerpo(m) + `
       <div class="decidir">
         <p class="lbl">¿Lo colgamos en el árbol?</p>
@@ -519,9 +540,10 @@
     };
     $("#d-colgar").onclick = () => {
       const email = pedirEmail(); if (!email) return;
-      enviar({ accion: "decidir", op: "colgar", id, token, email });
       m.arbol = m.arbol || ARBOL;
-      localStorage.setItem(KEY_COLG, JSON.stringify(leer(KEY_COLG).filter((c) => Date.now() - c.t < 10 * 60000).concat({ t: Date.now(), m })));
+      if (link.carta) { const { estado, ...guardar } = m; localStorage.setItem(KEY_ARBOL, JSON.stringify(leer(KEY_ARBOL).filter((x) => x.id !== id).concat(guardar))); }
+      else enviar({ accion: "decidir", op: "colgar", id, token, email });
+      if (!link.carta) localStorage.setItem(KEY_COLG, JSON.stringify(leer(KEY_COLG).filter((c) => Date.now() - c.t < 10 * 60000).concat({ t: Date.now(), m })));
       if (!MSGS.some((x) => x.id === id)) MSGS.push(m);
       ultimoId = id; $("#filtro").value = ""; drawTree(); drawList();
       tarjeta(`<p class="regalo">🎄 ¡Listo! Ya cuelga del árbol</p>` + cuerpo(m) + `<div class="read-acts"><button class="btn gold" id="btn-responder">💌 Responderle con otro mensaje</button><button class="link-x" id="btn-ver-arbol">Ver el árbol</button></div>`);
@@ -531,7 +553,8 @@
     $("#d-eliminar").onclick = () => {
       const email = pedirEmail(); if (!email) return;
       if (!confirm("¿Eliminar este mensaje? No se va a colgar en el árbol.")) return;
-      enviar({ accion: "decidir", op: "eliminar", id, token, email });
+      if (link.carta) localStorage.setItem(KEY_BORRADOS, JSON.stringify(leer(KEY_BORRADOS).concat(id)));
+      else enviar({ accion: "decidir", op: "eliminar", id, token, email });
       tarjeta(`<div class="share"><h2>🗑 Mensaje eliminado</h2><p>No se va a colgar en el árbol.</p></div>`);
     };
   }
@@ -596,7 +619,6 @@
     if (!m.para) return err("¿Para quién es? Poné su nombre (o “Equipo …”).", $("#f-para"));
     if (m.texto.length < 3) return;
     if (CFG.EMAIL_REQUERIDO && !emailOk(m.email)) return err(`Para dejar tu mensaje usá tu email corporativo (@${DOMINIOS.join(" o @")}).`, $("#f-email"));
-    if (!CFG.ENDPOINT) return err("El árbol todavía no está conectado a la planilla. Avisale a RRHH 🙏");
     if (m.email) localStorage.setItem("nav_email", m.email);
     localStorage.setItem("nav_nombre", m.nombre);
     if (m.tienda && !CFG.SIN_TIENDA) localStorage.setItem("nav_tienda", m.tienda);
@@ -610,6 +632,6 @@
   // ---------------- Arranque ----------------
   buildThumbs();
   // Para sitios con intro (oficina corporativa): la intro decide qué pestaña abrir.
-  window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click(), linkMensaje: linkM ? linkM.id : null };
+  window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click(), linkMensaje: linkM ? (linkM.id || "carta") : null };
   if (!CFG.INTRO) setTab(linkM || location.hash === "#arbol" ? "arbol" : "marcos");
 })();
