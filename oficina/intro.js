@@ -179,6 +179,21 @@
     return buf;
   };
 
+  // Llegó desde un link de WhatsApp (#m=ID): primero su regalo, el video es opcional.
+  if (window.NavApp && window.NavApp.linkMensaje) {
+    const st = $("#intro-start");
+    st.querySelector("h1").textContent = "💌 ¡Te dejaron un mensaje en el árbol!";
+    st.querySelector(".s").textContent = "Un compañero colgó una esfera para vos. Tocá para abrirla.";
+    const b = document.createElement("button");
+    b.className = "btn gold big"; b.id = "btn-regalo"; b.textContent = "🎁 Abrir mi mensaje";
+    b.style.maxWidth = "320px";
+    st.insertBefore(b, $("#btn-play"));
+    b.onclick = () => go("arbol");
+    $("#btn-play").style.cssText = "width:64px;height:64px;font-size:1.5rem;margin-top:22px";
+    st.querySelector(".vol").textContent = "o mirá primero nuestro video de Navidad 🔊";
+    $("#btn-skip-start").hidden = true;
+  }
+
   $("#btn-play").onclick = play;
   $("#btn-skip-start").onclick = () => finish(true);
   $("#btn-skip").onclick = () => finish(true);

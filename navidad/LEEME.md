@@ -17,10 +17,13 @@ La tienda que se escribe aparece al pie del marco. Se usa la cámara del celular
 ## 🎄 Árbol de mensajes
 Cada colaborador escribe un mensaje (de, tienda, para quién, hasta 220 caracteres) y elige el color de su esfera. La esfera queda colgada en el árbol y al tocarla se lee como una tarjeta navideña. Abajo está la lista de mensajes, con filtro por tienda. Hay un filtro básico de malas palabras.
 
-### Modo demo vs. real
-Hoy `config.js` tiene `ENDPOINT` vacío: es **modo demo**. Se ven 12 mensajes de ejemplo más los propios, y **cada celular ve solo lo suyo**. Para que todos compartan el mismo árbol:
-1. Crear una planilla de Google → **Extensiones → Apps Script** → pegar `apps-script.gs`.
-2. **Implementar → Nueva implementación → Aplicación web**. Ejecutar como: *Yo*. Acceso: *Cualquier persona*.
-3. Copiar la URL `/exec` en `config.js` → `ENDPOINT`. Al hacerlo, los mensajes de ejemplo desaparecen.
+### 💌 Avisale por WhatsApp
+Al colgar su mensaje, la persona ve **"Avisale por WhatsApp"**. Se abre WhatsApp con un texto listo ("¡Hola Lara! 🎄 Te dejé un mensaje en nuestro árbol de Navidad. Abrilo acá 👉 link") para mandárselo al compañero. El link abre el sitio con **"💌 ¡Te dejaron un mensaje en el árbol!"** y la esfera como tarjeta, con un botón para **responderle**.
+
+## ⚠️ Conectar la planilla (obligatorio para usarlo)
+Los árboles arrancan **vacíos**. Hasta que se conecte la planilla, cada mensaje queda solo en el celular de quien lo escribe y los links de WhatsApp no le muestran nada al otro. **Una sola planilla sirve para los dos sitios** (tiendas y oficina comparten el árbol):
+1. Crear una planilla de Google → **Extensiones → Apps Script** → borrar lo que haya y pegar `navidad/apps-script.gs` → Guardar.
+2. **Implementar → Nueva implementación → ⚙ Tipo: Aplicación web**. Ejecutar como: *Yo*. Quién tiene acceso: *Cualquier persona* → **Implementar** → autorizar con tu cuenta.
+3. Copiar la URL que termina en `/exec` y pegarla en **`navidad/config.js` → `ENDPOINT`** (único lugar; la oficina la toma de ahí).
 
 **Moderación:** en la hoja `mensajes`, poner `FALSE` en la columna `visible` oculta el mensaje del árbol.

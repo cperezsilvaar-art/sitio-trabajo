@@ -19,8 +19,9 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
 
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 
-## Personalizar (`config.js`)
-- `ENDPOINT`: con **la misma URL que `navidad/config.js`**, la oficina y las tiendas comparten un solo árbol. Con otra planilla, la oficina tiene su árbol propio. Vacío = modo demo (cada celular ve solo lo suyo + mensajes de ejemplo).
+## Personalizar
+- La dirección de la planilla se pega **solo en `navidad/config.js`**: oficina y tiendas comparten el mismo árbol. Sin planilla conectada los mensajes no se comparten (ver `navidad/LEEME.md`).
+- Quien entra desde un link de WhatsApp ve primero "💌 ¡Te dejaron un mensaje en el árbol!" y abre su esfera; el video queda como opción.
 - `IDEAS`: frases sugeridas en el formulario.
 
 Los marcos y el árbol son los mismos de `navidad/` (código compartido): una mejora allá se ve también acá.
