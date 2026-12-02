@@ -347,6 +347,9 @@
   // Apps Script no deja leer la respuesta de un POST desde el navegador: se envía y se vuelve a leer.
   const enviar = (o) => CFG.ENDPOINT && fetch(CFG.ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(() => {});
   const DOMINIOS = CFG.EMAIL_DOMINIOS || ["farmatodo.com"];
+  // ¿Quién cuelga? Tiendas: un gerente o senior (con email corporativo). Oficina: quien recibe el mensaje.
+  const GERENTE = CFG.APRUEBA_GERENTE !== false;
+  const QUIEN = GERENTE ? "un gerente o senior" : "quien lo recibe";
   const emailOk = (e) => DOMINIOS.includes((String(e).match(/^[^\s@]+@([^\s@]+)$/) || [])[1]);
 
   let MSGS = [], modo = "local", ultimoId = null;
@@ -458,7 +461,7 @@
     box.innerHTML = `<h3>📨 Mis mensajes enviados</h3>` + mios.map((m) => {
       const ok = colg.has(m.id);
       return `<div class="mio" data-id="${esc(m.id)}"><div><b>Para ${esc(m.para)}</b><span>“${esc(m.texto.length > 60 ? m.texto.slice(0, 58) + "…" : m.texto)}”</span>
-        <em class="${ok ? "ok" : ""}">${ok ? "🎄 Ya cuelga del árbol" : CFG.ENDPOINT ? "⏳ Esperando que un gerente o senior lo cuelgue" : "💬 Se cuelga cuando un gerente o senior lo acepte"}</em></div>
+        <em class="${ok ? "ok" : ""}">${ok ? "🎄 Ya cuelga del árbol" : CFG.ENDPOINT ? `⏳ Esperando que ${QUIEN} lo cuelgue` : `💬 Se cuelga cuando ${QUIEN} lo acepte`}</em></div>
         ${ok ? "" : `<a class="btn wa mini" href="${waHref(m)}" target="_blank" rel="noopener" title="Reenviar por WhatsApp">${WA_ICON}</a>`}</div>`;
     }).join("");
     // Los que no están colgados: ¿siguen esperando o los eliminaron?
@@ -517,7 +520,7 @@
     const mio = misMensajes().find((x) => x.id === id);
     if (mio) {
       tarjeta(`<p class="regalo">⏳ Tu mensaje todavía no está colgado</p>` + cuerpo(m) +
-        `<p class="fine">Lo cuelga un gerente o senior cuando abre el link. Si todavía no se lo mandaste, hacelo ahora:</p>
+        `<p class="fine">Lo cuelga ${QUIEN} cuando abre el link. Si todavía no se lo mandaste, hacelo ahora:</p>
         <div class="read-acts"><a class="btn wa" href="${waHref(mio)}" target="_blank" rel="noopener">${WA_ICON} Mandarlo por WhatsApp</a></div>`);
       return;
     }
@@ -525,16 +528,17 @@
     tarjeta(`<p class="regalo">💌 ¡Te mandaron un mensaje navideño!</p>` + cuerpo(m) + `
       <div class="decidir">
         <p class="lbl">¿Lo colgamos en el árbol?</p>
-        <p class="fine">Lo deciden los gerentes y seniors con su email corporativo.</p>
-        <input id="d-email" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="nombre.apellido@${esc(DOMINIOS[0])}" value="${esc(localStorage.getItem("nav_email") || "")}">
+        ${GERENTE ? `<p class="fine">Lo deciden los gerentes y seniors con su email corporativo.</p>
+        <input id="d-email" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="nombre.apellido@${esc(DOMINIOS[0])}" value="${esc(localStorage.getItem("nav_email") || "")}">` : `<p class="fine">Vos decidís si se ve en el árbol de todos.</p>`}
         <p class="err" id="d-err" hidden></p>
         <div class="read-acts dos">
           <button class="btn gold" id="d-colgar">🎄 Colgarlo en el árbol</button>
           <button class="btn ghost" id="d-eliminar">🗑 Eliminarlo</button>
         </div>
-        <a class="link-x" href="${fwd}" target="_blank" rel="noopener">¿No tenés email corporativo? Reenviáselo a tu gerente por WhatsApp</a>
+        ${GERENTE ? `<a class="link-x" href="${fwd}" target="_blank" rel="noopener">¿No tenés email corporativo? Reenviáselo a tu gerente por WhatsApp</a>` : ""}
       </div>`);
     const pedirEmail = () => {
+      if (!GERENTE) return localStorage.getItem("nav_email") || "-";
       const e = $("#d-email").value.trim().toLowerCase();
       if (emailOk(e)) { localStorage.setItem("nav_email", e); return e; }
       $("#d-err").textContent = `Poné tu email corporativo (@${DOMINIOS.join(" o @")}). Si no tenés, reenviáselo a tu gerente 👇`;
@@ -574,7 +578,7 @@
     box.innerHTML = `<div class="card-x share">
       <div class="orn-big" style="background:${COLORES[m.color] || COLORES.rojo}"></div>
       <h2>Último paso: mandalo por WhatsApp 💬</h2>
-      <p>Tu mensaje <b>todavía no está en el árbol</b>. Mandáselo a <b>${esc(m.para)}</b>: cuando lo abra, un gerente o senior lo cuelga con un toque.</p>
+      <p>Tu mensaje <b>todavía no está en el árbol</b>. Mandáselo a <b>${esc(m.para)}</b>: ${GERENTE ? "cuando lo abra, un gerente o senior lo cuelga con un toque" : "cuando lo abra, lo cuelga con un toque"}.</p>
       <a class="btn wa big" id="btn-wa" href="${waHref(m)}" target="_blank" rel="noopener">${WA_ICON} Mandar por WhatsApp</a>
       <button class="btn ghost big" id="btn-copiar">🔗 Copiar el link</button>
       <button class="link-x" id="btn-luego">Lo mando después</button>

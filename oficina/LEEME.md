@@ -15,7 +15,7 @@ Dirección (para el QR): `https://cperezsilvaar-art.github.io/sitio-trabajo/ofic
    - "Que nos encuentre unidos…"
 
    Tiene botones de **Saltar** y **silencio**.
-3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Se pide nombre, **email corporativo**, para quién y el mensaje; todo figura como "Oficina corporativa". El mensaje se manda **sí o sí por WhatsApp** y se cuelga cuando un gerente o senior lo acepta con su email (o lo elimina).
+3. **Menú:** **📸 Sacá tu foto** (los 6 marcos navideños) o **💌 Dejá un mensaje** para un compañero o para todo el equipo (el árbol). Se pide nombre, **email corporativo**, para quién y el mensaje; todo figura como "Oficina corporativa". El mensaje se manda **sí o sí por WhatsApp** y **quien lo recibe** decide colgarlo o eliminarlo (sin email ni aprobación de un gerente).
 
 La música es **original**: se genera en el navegador, sin archivos, así que no hay problemas de derechos de autor y la página carga rápido.
 

@@ -7,7 +7,8 @@
  * Flujo de cada mensaje:
  *   1. Alguien lo escribe → queda "pendiente" (nadie lo ve en el árbol).
  *   2. Lo manda sí o sí por WhatsApp (el link lleva un código secreto).
- *   3. Quien lo recibe, si es gerente o senior (email corporativo), decide:
+ *   3. Quien lo recibe decide (en TIENDAS solo gerentes/seniors con email corporativo;
+ *      en OFICINA, cualquiera que reciba el link):
  *      🎄 colgarlo (pasa a "visible") o 🗑 eliminarlo (se borra la fila).
  *
  * Instalación:
@@ -68,15 +69,15 @@ function doPost(e) {
       ]);
       return json_({ ok: true });
     }
-    if (m.accion === "decidir") { // el que recibe el WhatsApp: colgar o eliminar (solo gerentes/seniors con email corporativo)
-      if (!emailOk_(m.email)) return json_({ ok: false, error: "email" });
+    if (m.accion === "decidir") { // el que recibe el WhatsApp: colgar o eliminar
       const fila = buscar_(sh, m.id); if (fila < 0) return json_({ ok: false, error: "no encontrado" });
       const r = sh.getRange(fila, 1, 1, COLS.length).getValues()[0];
       if (String(r[C.token]) !== String(m.token)) return json_({ ok: false, error: "token" });
+      if (r[C.arbol] !== "oficina" && !emailOk_(m.email)) return json_({ ok: false, error: "email" }); // tiendas: gerente/senior
       if (m.op === "eliminar") { sh.deleteRow(fila); return json_({ ok: true }); }
       if (m.op === "colgar" && r[C.estado] === "pendiente") {
         sh.getRange(fila, C.estado + 1).setValue("visible");
-        sh.getRange(fila, C.decidio + 1).setValue(String(m.email).trim().toLowerCase().slice(0, 80));
+        sh.getRange(fila, C.decidio + 1).setValue(emailOk_(m.email) ? String(m.email).trim().toLowerCase().slice(0, 80) : "quien lo recibió");
       }
       return json_({ ok: true });
     }
