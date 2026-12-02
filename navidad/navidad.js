@@ -126,7 +126,11 @@
   }
   function hole(x, a) { x.save(); x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; rr(x, a.x, a.y, a.w, a.h, a.r); x.fill(); x.restore(); }
   function border(x, a, col, lw) { x.strokeStyle = col; x.lineWidth = lw; rr(x, a.x - lw / 2, a.y - lw / 2, a.w + lw, a.h + lw, (a.r || 0) + lw / 2); x.stroke(); }
-  const pie = () => { const t = ($("#tienda").value || "").trim(); return t ? `Navidad 2026 · Farmatodo ${t}` : "Navidad 2026 · Farmatodo Argentina"; };
+  const pie = () => {
+    const t = ($("#tienda").value || "").trim();
+    if (CFG.LUGAR) return "Navidad 2026 · " + CFG.LUGAR + (t ? " · " + t : "");
+    return t ? `Navidad 2026 · Farmatodo ${t}` : "Navidad 2026 · Farmatodo Argentina";
+  };
 
   const MARCOS = [
     {
@@ -312,11 +316,11 @@
   //                           ÁRBOL DE MENSAJES
   // =====================================================================
   const COLORES = { rojo: "#e23b3b", dorado: "#d8b25e", azul: "#3fa7b5", plata: "#c9d1e3" };
-  const IDEAS = ["¡Gracias por este año juntos!", "Fue un placer trabajar con vos", "¡Feliz Navidad, equipo!", `Por un ${ANIO} lleno de logros`, "Gracias por cada sonrisa al cliente"];
+  const IDEAS = CFG.IDEAS || ["¡Gracias por este año juntos!", "Fue un placer trabajar con vos", "¡Feliz Navidad, equipo!", `Por un ${ANIO} lleno de logros`, "Gracias por cada sonrisa al cliente"];
   const PALABRAS_NO = ["boludo", "pelotudo", "idiota", "forro", "mierda", "puta", "concha", "tarado", "imbecil", "imbécil", "pendejo", "garca"];
   const KEY_MIOS = "nav_mensajes";
   const misMensajes = () => { try { return JSON.parse(localStorage.getItem(KEY_MIOS)) || []; } catch { return []; } };
-  const DEMO = [
+  const DEMO = (CFG.DEMO || [
     ["Ana L.", "Olivos", "Todo el equipo", "Gracias por cada día compartido. ¡Son lo más! Feliz Navidad 🎄", "rojo"],
     ["Carlos D.", "Villa del Parque", "Mis compañeros de caja", "Gracias por bancarme en los días de más flujo. ¡Felices fiestas!", "dorado"],
     ["Lucía F.", "Belgrano", "Todo el equipo", "Que esta Navidad nos encuentre unidos y con ganas de seguir creciendo juntos.", "azul"],
@@ -329,7 +333,7 @@
     ["Tomás A.", "Olivos", "Dermo", "Gracias por cada consejo a los clientes. ¡Son geniales!", "plata"],
     ["Micaela B.", "Belgrano", "Todo el equipo", "Me llevo de este año: compañerismo. ¡Gracias!", "rojo"],
     ["Facundo R.", "Palermo", "Todo el equipo", "Felices fiestas a todas las sucursales 🎁", "azul"]
-  ].map((d, i) => ({ id: "demo" + i, fecha: new Date(Date.now() - (12 - i) * 36e5 * 7).toISOString(), nombre: d[0], tienda: d[1], para: d[2], texto: d[3], color: d[4] }));
+  ]).map((d, i) => ({ id: "demo" + i, fecha: new Date(Date.now() - (12 - i) * 36e5 * 7).toISOString(), nombre: d[0], tienda: d[1], para: d[2], texto: d[3], color: d[4] }));
 
   let MSGS = [], modo = "demo", ultimoId = null;
 
@@ -349,7 +353,7 @@
     MSGS.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
     const tiendas = [...new Set(MSGS.map((m) => m.tienda).filter(Boolean))].sort();
     const f = $("#filtro"), v = f.value;
-    f.innerHTML = `<option value="">Todas las tiendas</option>` + tiendas.map((t) => `<option>${esc(t)}</option>`).join("");
+    f.innerHTML = `<option value="">${CFG.FILTRO_TODOS || "Todas las tiendas"}</option>` + tiendas.map((t) => `<option>${esc(t)}</option>`).join("");
     f.value = tiendas.includes(v) ? v : "";
     drawTree(); drawList();
     $("#modo").textContent = modo === "demo" ? "Modo demo: los mensajes de ejemplo y los tuyos se ven solo en este celular. Cuando se conecte la planilla, todos verán el mismo árbol." : modo === "sin conexión" ? "Sin conexión: mostramos solo tus mensajes." : "";
@@ -473,5 +477,7 @@
 
   // ---------------- Arranque ----------------
   buildThumbs();
-  setTab(location.hash === "#arbol" ? "arbol" : "marcos");
+  // Para sitios con intro (oficina central): la intro decide qué pestaña abrir.
+  window.NavApp = { setTab, abrirFormulario: () => $("#btn-escribir").click() };
+  if (!CFG.INTRO) setTab(location.hash === "#arbol" ? "arbol" : "marcos");
 })();
