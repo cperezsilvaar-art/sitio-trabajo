@@ -228,6 +228,7 @@ function renderAll() {
   renderChart();
   renderMinuteList();
   renderMinuteDetail();
+  renderCasos();
 }
 
 // ---------- Organigrama ----------
@@ -591,8 +592,9 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === tab));
     $("#view-org").hidden = tab.dataset.view !== "org";
     $("#view-minutes").hidden = tab.dataset.view !== "minutes";
+    $("#view-casos").hidden = tab.dataset.view !== "casos";
   }
-  const pill = t.closest(".pill");
+  const pill = t.closest(".pill[data-store]");
   if (pill) setStore(pill.dataset.store);
   const mb = t.closest("[data-minute]");
   if (mb) {
@@ -679,6 +681,186 @@ $("#btn-backup").addEventListener("click", () => {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `respaldo-area3-${toISO(new Date())}.json` });
   a.click();
   URL.revokeObjectURL(a.href);
+});
+
+// ---------- Casos críticos (ausentismo) ----------
+const AUS_TYPES = [
+  { key: "enf", label: "Enfermedad" },
+  { key: "art", label: "ART" },
+  { key: "fam", label: "Enf. familiar" },
+  { key: "inj", label: "Injustificada" },
+];
+const aus = { mes: "all", store: null };
+const ausDays = (r) => AUS_TYPES.reduce((n, t) => n + (Number(r[t.key]) || 0), 0);
+const fmtN = (n) => (Math.round(n * 10) / 10).toLocaleString("es-AR");
+const fmtPct = (n) => (n * 100).toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%";
+const monthDays = (key) => { const [y, m] = key.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+
+function renderCasos() {
+  const root = $("#casos");
+  const A = state.data.ausentismo;
+  if (!A || !A.registros?.length) {
+    root.innerHTML = `<p class="muted">Todavía no hay datos de ausentismo cargados.</p>`;
+    return;
+  }
+  const meses = A.meses.filter((m) => aus.mes === "all" || m.key === aus.mes);
+  const mk = new Set(meses.map((m) => m.key));
+  const regs = A.registros.filter((r) => mk.has(r.mes));
+  const storeOrder = state.data.stores.map((s) => s.id);
+
+  // Por tienda
+  const byStore = new Map();
+  for (const r of regs) {
+    const s = byStore.get(r.tienda) || { id: r.tienda, dias: 0, personas: new Set() };
+    s.dias += ausDays(r);
+    if (ausDays(r) > 0) s.personas.add(r.nombre);
+    byStore.set(r.tienda, s);
+  }
+  const capacity = (sid) => meses.reduce((n, m) => n + (A.dotacion[m.key]?.[sid] || 0) * monthDays(m.key), 0);
+  const total = [...byStore.values()].reduce((n, s) => n + s.dias, 0);
+  const totalCap = state.data.stores.reduce((n, s) => n + capacity(s.id), 0);
+  const stores = storeOrder
+    .filter((id) => byStore.has(id) || meses.some((m) => A.dotacion[m.key]?.[id]))
+    .map((id) => {
+      const s = byStore.get(id) || { dias: 0, personas: new Set() };
+      const cap = capacity(id);
+      return { id, name: storeName(id), dias: s.dias, personas: s.personas.size, share: total ? s.dias / total : 0,
+        tasa: cap ? s.dias / cap : 0, dot: Math.round(cap / meses.reduce((n, m) => n + monthDays(m.key), 0)) };
+    })
+    .sort((a, b) => b.dias - a.dias);
+  const maxShare = Math.max(...stores.map((s) => s.share), 0.0001);
+
+  // Por persona (agrupa por nombre; la tienda mostrada es la del último mes con registro)
+  const byPerson = new Map();
+  const rankRegs = aus.store ? regs.filter((r) => r.tienda === aus.store) : regs;
+  for (const r of [...rankRegs].sort((a, b) => a.mes.localeCompare(b.mes))) {
+    const p = byPerson.get(r.nombre) || { nombre: r.nombre, activo: r.activo, total: 0, meses: {}, ...Object.fromEntries(AUS_TYPES.map((t) => [t.key, 0])) };
+    for (const t of AUS_TYPES) p[t.key] += Number(r[t.key]) || 0;
+    p.meses[r.mes] = (p.meses[r.mes] || 0) + ausDays(r);
+    p.total += ausDays(r);
+    if (ausDays(r) > 0) p.tienda = r.tienda;
+    byPerson.set(r.nombre, p);
+  }
+  const rankShown = [...byPerson.values()].filter((p) => p.total > 0).sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
+  rankShown.forEach((p, i) => (p.pos = i + 1));
+  const ranking = aus.store ? new Set(regs.filter((r) => ausDays(r) > 0).map((r) => r.nombre)) : rankShown;
+  const personas = aus.store ? ranking.size : ranking.length;
+  const top = stores[0];
+
+  // Evolución mensual (siempre los 4 meses)
+  const perMonth = A.meses.map((m) => {
+    const d = A.registros.filter((r) => r.mes === m.key && (!aus.store || r.tienda === aus.store)).reduce((n, r) => n + ausDays(r), 0);
+    return { ...m, dias: d };
+  });
+  const maxMonth = Math.max(...perMonth.map((m) => m.dias), 1);
+  const periodLabel = aus.mes === "all" ? `${A.meses[0].label} a ${A.meses[A.meses.length - 1].label} 2026` : `${meses[0].label} 2026`;
+
+  root.innerHTML = `
+    <div class="aus-head">
+      <div>
+        <h2 class="store-title">Casos críticos · Ausentismo</h2>
+        <p class="hint">Días de licencia por enfermedad, ART, enfermedad de familiar y ausencias injustificadas. No incluye vacaciones ni licencias pagas (examen, mudanza, fallecimiento, matrimonio, nacimiento, maternidad, donación de sangre).</p>
+      </div>
+      <div class="pills aus-filter" role="group" aria-label="Período">
+        <button class="pill ${aus.mes === "all" ? "active" : ""}" data-aus-mes="all">Desde agosto</button>
+        ${A.meses.map((m) => `<button class="pill ${aus.mes === m.key ? "active" : ""}" data-aus-mes="${m.key}">${esc(m.label)}</button>`).join("")}
+      </div>
+    </div>
+
+    <div class="aus-kpis">
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtN(total)}</b><span>Días de ausencia · ${esc(periodLabel)}</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${personas}</b><span>Colaboradores con ausencias</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${totalCap ? fmtPct(total / totalCap) : "–"}</b><span>Tasa de ausentismo del área (días perdidos / días-persona)</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${top && top.dias ? esc(top.name) : "–"}</b><span>${top && top.dias ? `Mayor participación: ${fmtPct(top.share)} de los días` : "Sin ausencias"}</span></div>
+    </div>
+
+    <div class="aus-grid">
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Participación de cada tienda en el ausentismo</h3>
+          <span class="muted small">% del total de días del área · tocá una tienda para filtrar el ranking</span>
+        </header>
+        <div class="hbars" role="list">
+          ${stores.map((s) => `
+            <button class="hbar ${aus.store === s.id ? "sel" : ""} ${aus.store && aus.store !== s.id ? "dim" : ""}" data-aus-store="${s.id}" role="listitem"
+              data-tip="${esc(s.name)}|${fmtN(s.dias)} días · ${fmtPct(s.share)} del área|${s.personas} colaborador${s.personas === 1 ? "" : "es"} con ausencias|Tasa de la tienda: ${fmtPct(s.tasa)} (dotación prom. ${s.dot})">
+              <span class="hb-name">${esc(s.name)}</span>
+              <span class="hb-track"><span class="hb-fill" style="width:${s.dias ? Math.max((s.share / maxShare) * 100, 1.5) : 0}%"></span></span>
+              <span class="hb-val"><b>${fmtPct(s.share)}</b> · ${fmtN(s.dias)} d</span>
+            </button>`).join("")}
+        </div>
+        <details class="aus-table">
+          <summary>Ver como tabla</summary>
+          <table>
+            <thead><tr><th>Tienda</th><th>Días</th><th>Participación</th><th>Personas</th><th>Dotación prom.</th><th>Tasa</th></tr></thead>
+            <tbody>${stores.map((s) => `<tr><td>${esc(s.name)}</td><td>${fmtN(s.dias)}</td><td>${fmtPct(s.share)}</td><td>${s.personas}</td><td>${s.dot}</td><td>${fmtPct(s.tasa)}</td></tr>`).join("")}</tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Días por mes${aus.store ? ` · ${esc(storeName(aus.store))}` : " · Área 3"}</h3>
+        </header>
+        <div class="vbars">
+          ${perMonth.map((m) => `
+            <div class="vbar ${aus.mes !== "all" && aus.mes !== m.key ? "dim" : ""}" data-tip="${esc(m.label)} 2026|${fmtN(m.dias)} días de ausencia">
+              <span class="vb-val">${fmtN(m.dias)}</span>
+              <span class="vb-col"><span class="vb-fill" style="height:${(m.dias / maxMonth) * 100}%"></span></span>
+              <span class="vb-lab">${esc(m.label.slice(0, 3))}</span>
+            </div>`).join("")}
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h3>Ranking de colaboradores${aus.store ? ` · ${esc(storeName(aus.store))}` : ""}</h3>
+        ${aus.store ? `<button class="btn ghost small" data-aus-store="${aus.store}">Ver todas las tiendas ✕</button>` : `<span class="muted small">${rankShown.length} colaboradores con al menos un día</span>`}
+      </header>
+      <div class="table-wrap">
+        <table class="rank">
+          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th>${AUS_TYPES.map((t) => `<th class="n">${t.label}</th>`).join("")}<th class="n">Total días</th><th>Por mes</th></tr></thead>
+          <tbody>
+            ${rankShown.map((p) => `
+              <tr class="${p.pos <= 5 ? "hot" : ""}">
+                <td class="pos">${p.pos}</td>
+                <td><b>${esc(p.nombre)}</b>${p.activo ? "" : ` <span class="tag">No figura en la nómina actual</span>`}</td>
+                <td>${esc(storeName(p.tienda))}</td>
+                ${AUS_TYPES.map((t) => `<td class="n ${p[t.key] ? "" : "zero"}">${p[t.key] ? fmtN(p[t.key]) : "–"}</td>`).join("")}
+                <td class="n tot">${fmtN(p.total)}</td>
+                <td><span class="months">${A.meses.map((m) => `<span class="mchip ${p.meses[m.key] ? "on" : ""}" title="${esc(m.label)}: ${fmtN(p.meses[m.key] || 0)} días">${esc(m.label.slice(0, 3))}${p.meses[m.key] ? ` ${fmtN(p.meses[m.key])}` : ""}</span>`).join("")}</span></td>
+              </tr>`).join("") || `<tr><td colspan="9" class="muted">Sin ausencias en el período.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small aus-foot">Fuente: novedades mensuales de RRHH (agosto a noviembre 2026). Tasa = días de ausencia ÷ (dotación del mes × días corridos). Actualizado: ${esc(fmtShort(A.actualizado))}.</p>
+    </section>`;
+}
+
+// Tooltip de los gráficos
+const tipEl = document.createElement("div");
+tipEl.className = "chart-tip";
+tipEl.hidden = true;
+document.body.appendChild(tipEl);
+document.addEventListener("pointermove", (e) => {
+  const el = e.target.closest?.("[data-tip]");
+  if (!el) { tipEl.hidden = true; return; }
+  const [title, ...rest] = el.dataset.tip.split("|");
+  tipEl.innerHTML = `<b>${esc(title)}</b>${rest.map((l) => `<div>${esc(l)}</div>`).join("")}`;
+  tipEl.hidden = false;
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tipEl.style.left = x + "px";
+  tipEl.style.top = y + "px";
+});
+document.addEventListener("click", (e) => {
+  const m = e.target.closest("[data-aus-mes]");
+  if (m) { aus.mes = m.dataset.ausMes; renderCasos(); return; }
+  const s = e.target.closest("[data-aus-store]");
+  if (s) { aus.store = aus.store === s.dataset.ausStore ? null : s.dataset.ausStore; renderCasos(); }
 });
 
 // ---------- Inicio ----------

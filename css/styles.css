@@ -252,3 +252,60 @@ legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
   .kpis { grid-template-columns: repeat(3, 1fr); }
   .blocks { grid-template-columns: 1fr; }
 }
+
+/* ---------- Casos críticos ---------- */
+.aus-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.aus-head .hint { max-width: 720px; margin: 4px 0 0; }
+.aus-filter { margin: 0; }
+.aus-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+.aus-kpis .kpi b { font-size: 24px; }
+.aus-kpis .kpi span { font-size: 12.5px; }
+.aus-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.panel + .panel { margin-top: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.panel-head h3 { font-size: 15px; margin: 0; }
+.hbars { display: flex; flex-direction: column; gap: 2px; }
+.hbar { display: grid; grid-template-columns: 150px 1fr 120px; align-items: center; gap: 10px; background: none; border: 0; border-radius: 6px; padding: 5px 6px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.hbar:hover, .hbar.sel { background: var(--accent-soft); }
+.hbar.dim { opacity: .45; }
+.hb-name { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-track { height: 14px; display: block; }
+.hb-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.hb-val { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+.hb-val b { color: #111827; }
+.vbars { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; height: 230px; padding-top: 6px; }
+.vbar { flex: 1; max-width: 64px; display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px; }
+.vbar.dim { opacity: .4; }
+.vb-val { font-size: 13px; font-weight: 600; }
+.vb-col { flex: 1; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.vb-fill { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+.vb-lab { font-size: 12.5px; color: var(--muted); }
+.aus-table { margin-top: 10px; font-size: 13px; }
+.aus-table summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.aus-table table, table.rank { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.aus-table th, .aus-table td, table.rank th, table.rank td { padding: 7px 8px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: middle; }
+.aus-table th, table.rank th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafbfd; position: sticky; top: 0; }
+table.rank .n { text-align: right; white-space: nowrap; }
+table.rank .zero { color: #c3c8d2; }
+table.rank .tot { font-weight: 700; color: var(--accent); }
+table.rank .pos { color: var(--muted); font-weight: 600; width: 32px; }
+table.rank tr.hot .pos { color: #fff; }
+table.rank tr.hot .pos { background: var(--accent); border-radius: 0; text-align: center; }
+table.rank tbody tr:hover { background: #f7f8fc; }
+.table-wrap { overflow-x: auto; }
+.months { display: inline-flex; gap: 4px; }
+.mchip { font-size: 11.5px; padding: 1px 6px; border-radius: 99px; background: #f1f2f6; color: #9aa1ad; white-space: nowrap; }
+.mchip.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.aus-foot { margin: 10px 0 0; }
+.chart-tip { position: fixed; z-index: 50; pointer-events: none; background: #111827; color: #fff; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.2); max-width: 280px; }
+.chart-tip b { display: block; margin-bottom: 2px; }
+@media (max-width: 900px) {
+  .aus-grid { grid-template-columns: 1fr; }
+  .aus-kpis { grid-template-columns: repeat(2, 1fr); }
+  .hbar { grid-template-columns: 110px 1fr 100px; }
+}
+.aus-head .hint { text-align: left; }
+.aus-head .store-title { text-align: left; margin: 0; }
+#view-casos .pills { display: flex !important; justify-content: flex-start; }
+table.rank { min-width: 820px; }
