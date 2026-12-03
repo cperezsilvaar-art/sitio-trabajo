@@ -51,6 +51,7 @@
         <select id="store-select" aria-label="Tienda"></select>
       </div>
       <h2 id="store-title" class="store-title"></h2>
+      <section id="store-notes" class="store-notes" hidden></section>
       <p class="hint" id="org-hint">Arrastrá una tarjeta a otro nivel para cambiar el puesto, o tocala para ver opciones.</p>
       <div id="chart" class="chart"></div>
     </main>
@@ -117,6 +118,23 @@
         <span class="spacer"></span>
         <button class="btn ghost small" value="cancel" formnovalidate>Cancelar</button>
         <button id="btn-minute-ok" class="btn primary small" value="ok">Guardar minuta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo de notas privadas -->
+  <dialog id="notes-dialog">
+    <form id="notes-form" class="dialog-body">
+      <h3>🔒 Mis notas privadas</h3>
+      <p class="muted small">Anotaciones y pendientes por colaborador y por tienda. Se guardan cifradas con una clave distinta a la del sitio: el gerente no puede verlas. La primera vez que ingreses una clave, se crea la libreta con esa clave.</p>
+      <label for="npw">Clave de mis notas</label>
+      <input id="npw" type="password" autocomplete="off" required>
+      <p id="notes-msg" class="muted small"></p>
+      <div class="row end">
+        <button type="button" id="btn-notes-lock" class="btn ghost small">Cerrar mis notas en este dispositivo</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost small" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button type="submit" class="btn primary small">Abrir</button>
       </div>
     </form>
   </dialog>

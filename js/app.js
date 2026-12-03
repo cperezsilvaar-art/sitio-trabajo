@@ -28,7 +28,7 @@ const SECTIONS = [
   { key: "ingresos", label: "Ingresos", color: "#0d9488", detailHint: "Puesto y fecha de ingreso" },
 ];
 
-const LS = { pw: "a3_pw", token: "a3_token", draft: "a3_draft", store: "a3_store" };
+const LS = { pw: "a3_pw", token: "a3_token", draft: "a3_draft", store: "a3_store", npw: "a3_npw" };
 
 // ---------- Estado ----------
 const state = {
@@ -226,6 +226,7 @@ function renderAll() {
   renderDirty();
   renderStores();
   renderChart();
+  renderStoreNotes();
   renderMinuteList();
   renderMinuteDetail();
   renderCasos();
@@ -249,6 +250,7 @@ function setStore(id) {
   localStorage.setItem(LS.store, id);
   renderStores();
   renderChart();
+  renderStoreNotes();
 }
 
 // Edad / antigüedad calculadas a la fecha de hoy
@@ -287,6 +289,7 @@ function card(p, guest = false) {
     <div class="card-name">${p.vacante ? "Vacante" : esc(p.name)}</div>
     ${tags.length ? `<div class="card-tags">${tags.join("")}</div>` : ""}
     ${facts.length ? `<div class="card-facts">${facts.join("")}</div>` : ""}
+    ${cardFlag(p)}
   </div>`;
 }
 
@@ -418,11 +421,14 @@ function openCardMenu(cardEl) {
       <label class="check"><input name="lab" type="checkbox" ${p.empresa === "Laboratorios Vassallo" ? "checked" : ""}> Laboratorios Vassallo</label>
       <div class="row end"><button class="btn primary small" type="submit">Guardar</button></div>
     </form>
+    ${cardNotesHTML(p)}
     ${isEditor() ? `<div class="pm-edit">
       <button class="btn small" data-act="edit">Editar datos</button>
       <button class="btn small danger" data-act="remove">Quitar del organigrama</button></div>` : ""}
   `;
   m.hidden = false;
+  m.dataset.pid = p.id;
+  wireCardNotes(m, p);
   const r = cardEl.getBoundingClientRect();
   const w = Math.min(320, window.innerWidth - 16);
   m.style.width = w + "px";
@@ -430,7 +436,7 @@ function openCardMenu(cardEl) {
   m.style.top = r.bottom + window.scrollY + 6 + "px";
   m.onclick = (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
+    if (!b || b.closest(".pm-notes")) return;
     if (b.dataset.role) movePerson(p.id, b.dataset.role);
     if (b.dataset.act === "edit") {
       $(".pm-form", m).hidden = false;
@@ -865,6 +871,243 @@ document.addEventListener("click", (e) => {
   if (s) { aus.store = aus.store === s.dataset.ausStore ? null : s.dataset.ausStore; renderCasos(); }
 });
 
+// ---------- Mis notas (privadas, con clave propia) ----------
+const NOTES_PATH = "data/notas.enc.json";
+const NOTE_KINDS = { pedido: "Pedido", mencion: "Mención", nota: "Nota" };
+const notes = { pw: null, data: null, sha: null, timer: null, showDone: false, busy: false };
+const notesOn = () => isEditor() && !!notes.data;
+const notesUrl = () => {
+  const g = CONFIG.github;
+  return `https://api.github.com/repos/${g.owner}/${g.repo}/contents/${NOTES_PATH}`;
+};
+async function fetchNotes() {
+  const r = await fetch(`${notesUrl()}?ref=${CONFIG.github.branch}&t=${Date.now()}`, { headers: ghHeaders(), cache: "no-store" });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`No se pudo leer las notas (GitHub ${r.status}).`);
+  const j = await r.json();
+  return { payload: JSON.parse(atob(j.content.replace(/\n/g, ""))), sha: j.sha };
+}
+async function unlockNotes(pw, create = false) {
+  const remote = await fetchNotes();
+  if (!remote) {
+    if (!create) return "missing";
+    notes.data = { version: 1, updatedAt: new Date().toISOString(), items: [] };
+    notes.sha = null;
+    notes.pw = pw;
+    await pushNotes();
+  } else {
+    try {
+      notes.data = await decryptData(remote.payload, pw);
+    } catch {
+      throw new Error("Clave de notas incorrecta.");
+    }
+    notes.sha = remote.sha;
+    notes.pw = pw;
+  }
+  localStorage.setItem(LS.npw, pw);
+  return "ok";
+}
+function lockNotes() {
+  notes.pw = notes.data = notes.sha = null;
+  localStorage.removeItem(LS.npw);
+}
+// UTF-8 seguro para btoa
+const b64 = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str)));
+async function pushNotes(retry = true) {
+  notes.data.updatedAt = new Date().toISOString();
+  const payload = await encryptData(notes.data, notes.pw);
+  const body = { message: "Notas privadas (cifradas)", content: b64(JSON.stringify(payload)), branch: CONFIG.github.branch };
+  if (notes.sha) body.sha = notes.sha;
+  const r = await fetch(notesUrl(), { method: "PUT", headers: ghHeaders(), body: JSON.stringify(body) });
+  if ((r.status === 409 || r.status === 422) && retry) {
+    const remote = await fetchNotes();
+    notes.sha = remote?.sha || null;
+    return pushNotes(false);
+  }
+  if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
+  notes.sha = (await r.json()).content.sha;
+}
+function saveNotesSoon() {
+  setNotesStatus("Guardando…");
+  clearTimeout(notes.timer);
+  notes.timer = setTimeout(async () => {
+    try {
+      await pushNotes();
+      setNotesStatus("Guardado ✔");
+    } catch (e) {
+      setNotesStatus("No se pudo guardar: " + e.message, true);
+    }
+  }, 800);
+}
+function setNotesStatus(t, err = false) {
+  document.querySelectorAll(".notes-status").forEach((el) => {
+    el.textContent = t;
+    el.classList.toggle("error", err);
+  });
+}
+const personNotes = (pid) => (notes.data?.items || []).filter((n) => n.personId === pid);
+const openCount = (pid) => personNotes(pid).filter((n) => n.kind === "pedido" && !n.done).length;
+function addNote({ personId = null, store, kind, text }) {
+  notes.data.items.push({ id: uid("n"), personId, store, kind, text: text.trim(), date: toISO(new Date()), done: false });
+  saveNotesSoon();
+}
+function noteAction(id, act) {
+  const n = notes.data.items.find((x) => x.id === id);
+  if (!n) return;
+  if (act === "toggle") {
+    n.done = !n.done;
+    n.done ? (n.doneAt = toISO(new Date())) : delete n.doneAt;
+  }
+  if (act === "del") {
+    if (!confirm("¿Borrar esta anotación?")) return;
+    notes.data.items = notes.data.items.filter((x) => x.id !== id);
+  }
+  saveNotesSoon();
+}
+function noteItem(n, withPerson) {
+  const who = withPerson
+    ? n.personId ? state.data.people.find((p) => p.id === n.personId)?.name || "(ya no está en el organigrama)" : "Toda la tienda"
+    : "";
+  return `<li class="note k-${n.kind} ${n.done ? "done" : ""}">
+    ${n.kind === "pedido" ? `<button type="button" class="note-check" data-note="${n.id}" data-nact="toggle" title="${n.done ? "Marcar como pendiente" : "Marcar como resuelto"}">${n.done ? "✔" : ""}</button>` : `<span class="note-dot"></span>`}
+    <div class="note-body">
+      <div class="note-meta"><span class="note-kind">${NOTE_KINDS[n.kind]}</span>${who ? ` · <b>${esc(who)}</b>` : ""} · ${esc(fmtShort(n.date))}${n.done && n.doneAt ? ` · resuelto ${esc(fmtShort(n.doneAt))}` : ""}</div>
+      <div class="note-text">${esc(n.text)}</div>
+    </div>
+    <button type="button" class="note-del" data-note="${n.id}" data-nact="del" title="Borrar">×</button>
+  </li>`;
+}
+const sortNotes = (a, b) =>
+  (a.kind === "pedido" && !a.done ? 0 : 1) - (b.kind === "pedido" && !b.done ? 0 : 1) || b.date.localeCompare(a.date);
+const noteForm = (extra = "") => `<form class="note-form">
+    ${extra}
+    <div class="note-kinds">${Object.entries(NOTE_KINDS).map(([k, l], i) => `<label class="kchip"><input type="radio" name="kind" value="${k}" ${i === 0 ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
+    <textarea name="text" rows="2" required placeholder="Ej.: pidió cambio de franco para el sábado"></textarea>
+    <div class="row end"><span class="notes-status muted small"></span><span class="spacer"></span><button class="btn primary small" type="submit">Agregar</button></div>
+  </form>`;
+
+// Panel de la tienda
+function renderStoreNotes() {
+  const el = $("#store-notes");
+  if (!isEditor()) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!notesOn()) {
+    el.innerHTML = `<button class="btn small notes-open" type="button">🔒 Abrir mis notas y pendientes</button>`;
+    return;
+  }
+  const ids = new Set(state.data.people.filter((p) => p.store === state.store || p.trabajaEn === state.store).map((p) => p.id));
+  const items = notes.data.items.filter((n) => (n.personId ? ids.has(n.personId) : n.store === state.store));
+  const shown = items.filter((n) => notes.showDone || !n.done).sort(sortNotes);
+  const pend = items.filter((n) => n.kind === "pedido" && !n.done).length;
+  const people = state.data.people.filter((p) => ids.has(p.id) && !p.vacante).sort((a, b) => a.name.localeCompare(b.name, "es"));
+  el.innerHTML = `<details class="notes-panel" ${el.dataset.open === "0" ? "" : "open"}>
+    <summary><span>🔒 Mis pendientes y anotaciones · ${esc(storeName(state.store))}</span>
+      <span class="np-count ${pend ? "" : "zero"}">${pend} pedido${pend === 1 ? "" : "s"} pendiente${pend === 1 ? "" : "s"}</span>
+      <span class="muted small">Solo las ves vos</span></summary>
+    <div class="np-grid">
+      ${noteForm(`<select name="person"><option value="">Toda la tienda (general)</option>${people.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>`)}
+      <div>
+        <ul class="notes">${shown.map((n) => noteItem(n, true)).join("") || `<li class="muted small">${items.length ? "No hay pendientes abiertos." : "Todavía no hay anotaciones en esta tienda."}</li>`}</ul>
+        <label class="check small"><input type="checkbox" class="np-done" ${notes.showDone ? "checked" : ""}> Mostrar resueltos (${items.filter((n) => n.done).length})</label>
+      </div>
+    </div>
+  </details>`;
+  $("details", el).ontoggle = (e) => (el.dataset.open = e.target.open ? "1" : "0");
+  $(".np-done", el).onchange = (e) => { notes.showDone = e.target.checked; renderStoreNotes(); };
+  $(".note-form", el).onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    addNote({ personId: f.get("person") || null, store: state.store, kind: f.get("kind"), text: f.get("text") });
+    renderStoreNotes(); renderChart();
+    setNotesStatus("Guardando…");
+  };
+}
+
+// Sección dentro de la tarjeta
+function cardNotesHTML(p) {
+  if (!isEditor() || p.vacante) return "";
+  if (!notesOn()) return `<div class="pm-notes"><button type="button" class="btn small notes-open">🔒 Abrir mis anotaciones</button></div>`;
+  const list = personNotes(p.id).sort(sortNotes);
+  return `<div class="pm-notes">
+    <div class="pm-label">🔒 Mis anotaciones (solo vos)</div>
+    <ul class="notes">${list.map((n) => noteItem(n, false)).join("") || `<li class="muted small">Sin anotaciones.</li>`}</ul>
+    ${noteForm()}
+  </div>`;
+}
+function wireCardNotes(m, p) {
+  const f = $(".pm-notes .note-form", m);
+  if (!f) return;
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    addNote({ personId: p.id, store: p.store, kind: d.get("kind"), text: d.get("text") });
+    refreshCardNotes(m, p);
+  };
+}
+function refreshCardNotes(m, p) {
+  const box = $(".pm-notes", m);
+  if (box) box.outerHTML = cardNotesHTML(p);
+  wireCardNotes(m, p);
+  renderStoreNotes();
+  // actualizar el indicador en la tarjeta sin cerrar el menú
+  document.querySelectorAll(`.card[data-id="${p.id}"] .card-flag`).forEach((x) => x.remove());
+  const flag = cardFlag(p);
+  if (flag) document.querySelectorAll(`.card[data-id="${p.id}"]`).forEach((c) => c.insertAdjacentHTML("beforeend", flag));
+}
+function cardFlag(p) {
+  if (!notesOn()) return "";
+  const open = openCount(p.id), all = personNotes(p.id).length;
+  if (open) return `<span class="card-flag" title="${open} pedido(s) pendiente(s)">${open}</span>`;
+  if (all) return `<span class="card-flag soft" title="Tiene anotaciones">✎</span>`;
+  return "";
+}
+
+// Clics en notas (tarjeta o panel)
+document.addEventListener("click", async (e) => {
+  const act = e.target.closest("[data-nact]");
+  if (act) {
+    e.stopPropagation();
+    noteAction(act.dataset.note, act.dataset.nact);
+    renderStoreNotes();
+    const m = $("#card-menu");
+    const pid = m.dataset.pid;
+    if (!m.hidden && pid) refreshCardNotes(m, state.data.people.find((x) => x.id === pid));
+    else renderChart();
+    return;
+  }
+  if (e.target.closest(".notes-open")) {
+    e.stopPropagation();
+    $("#card-menu").hidden = true;
+    $("#npw").value = "";
+    $("#notes-msg").textContent = "";
+    $("#notes-dialog").showModal();
+  }
+}, true);
+$("#notes-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("#npw").value;
+  const msg = $("#notes-msg");
+  msg.textContent = "Abriendo…";
+  try {
+    let r = await unlockNotes(pw);
+    if (r === "missing") {
+      if (pw.length < 6) return (msg.textContent = "Elegí una clave de al menos 6 caracteres.");
+      if (!confirm("Es la primera vez: se va a crear tu libreta de notas con esta clave. Guardala bien: sin ella no se pueden recuperar las notas. ¿Continuar?")) return (msg.textContent = "");
+      await unlockNotes(pw, true);
+    }
+    $("#notes-dialog").close();
+    renderAll();
+    toast("Notas abiertas. Solo vos las ves.");
+  } catch (ex) {
+    msg.textContent = ex.message;
+  }
+});
+$("#btn-notes-lock").addEventListener("click", () => {
+  lockNotes();
+  $("#notes-dialog").close();
+  renderAll();
+});
+
 // ---------- Inicio ----------
 async function start(pw, remember) {
   await login(pw);
@@ -873,6 +1116,8 @@ async function start(pw, remember) {
   $("#app").hidden = false;
   document.title = CONFIG.siteTitle;
   renderAll();
+  const npw = localStorage.getItem(LS.npw);
+  if (npw && isEditor()) unlockNotes(npw).then(() => renderAll()).catch(() => localStorage.removeItem(LS.npw));
 }
 
 $("#login-form").addEventListener("submit", async (e) => {

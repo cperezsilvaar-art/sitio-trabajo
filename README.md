@@ -7,6 +7,14 @@ Sitio web del **Área 3 · Operaciones** con tres secciones:
 2. **Minuta semanal**: cada viernes se carga una minuta con 9 bloques (Capacitación, Ausentismo y licencias, Casos críticos, Sanciones disciplinarias, Bajas, Movimientos internos, Reuniones con colaboradores, Horas extras de la semana, Ingresos). Queda todo el historial, con buscador.
 3. **Casos críticos**: tablero de ausentismo desde agosto 2026 (enfermedad, ART, enfermedad de familiar y ausencias injustificadas; sin vacaciones ni licencias pagas): participación de cada tienda, días por mes y ranking de colaboradores. Los datos se cargan cifrados junto con el resto.
 
+## Mis notas privadas (solo modo editor)
+Con el token cargado aparece **🔒 Abrir mis notas y pendientes**. Se usa una **clave propia, distinta a la del sitio** (la primera vez que la ingresás se crea la libreta). Permite:
+- En cada tarjeta: anotaciones del colaborador (**Pedido**, **Mención** o **Nota**). Los pedidos se tildan cuando se resuelven.
+- En cada tienda: un panel con todos los pendientes de esa sucursal, más notas generales de la tienda.
+- Las tarjetas muestran un número naranja con los pedidos abiertos.
+
+Se guardan cifradas en `data/notas.enc.json` con esa clave: el gerente no las ve ni puede abrirlas. Si se pierde la clave, las notas no se pueden recuperar.
+
 ## Privacidad
 Los datos (nómina y minutas) **se guardan cifrados** en `data/data.enc.json` (AES-256-GCM, clave derivada de la contraseña con PBKDF2). Sin la contraseña no se puede leer nada, aunque el repositorio o el sitio sean públicos. La nómina original en Excel **no** se sube al repositorio, ni los CUIL.
 
