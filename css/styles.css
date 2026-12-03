@@ -309,3 +309,7 @@ table.rank tbody tr:hover { background: #f7f8fc; }
 .aus-head .store-title { text-align: left; margin: 0; }
 #view-casos .pills { display: flex !important; justify-content: flex-start; }
 table.rank { min-width: 820px; }
+.st-out { display: inline-block; font-size: 12px; font-weight: 700; color: #9a3412; background: #ffedd5; border: 1px solid #fdba74; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.st-ok { font-size: 12px; color: #9aa1ad; }
+table.rank tr.out td { background: #fff7ed; }
+table.rank tr.out td:nth-child(2) { box-shadow: inset 3px 0 0 #ea580c; }

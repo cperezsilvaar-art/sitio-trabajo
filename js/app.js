@@ -691,6 +691,7 @@ const AUS_TYPES = [
   { key: "inj", label: "Injustificada" },
 ];
 const aus = { mes: "all", store: null };
+const sinInc = (nombre) => (state.data.ausentismo?.sinIncorporar || []).includes(nombre);
 const ausDays = (r) => AUS_TYPES.reduce((n, t) => n + (Number(r[t.key]) || 0), 0);
 const fmtN = (n) => (Math.round(n * 10) / 10).toLocaleString("es-AR");
 const fmtPct = (n) => (n * 100).toLocaleString("es-AR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%";
@@ -816,21 +817,22 @@ function renderCasos() {
     <section class="panel">
       <header class="panel-head">
         <h3>Ranking de colaboradores${aus.store ? ` · ${esc(storeName(aus.store))}` : ""}</h3>
-        ${aus.store ? `<button class="btn ghost small" data-aus-store="${aus.store}">Ver todas las tiendas ✕</button>` : `<span class="muted small">${rankShown.length} colaboradores con al menos un día</span>`}
+        ${aus.store ? `<button class="btn ghost small" data-aus-store="${aus.store}">Ver todas las tiendas ✕</button>` : `<span class="muted small">${rankShown.length} colaboradores con al menos un día · <span class="st-out">${rankShown.filter((p) => sinInc(p.nombre)).length} sin incorporarse aún</span></span>`}
       </header>
       <div class="table-wrap">
         <table class="rank">
-          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th>${AUS_TYPES.map((t) => `<th class="n">${t.label}</th>`).join("")}<th class="n">Total días</th><th>Por mes</th></tr></thead>
+          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th><th>Estado</th>${AUS_TYPES.map((t) => `<th class="n">${t.label}</th>`).join("")}<th class="n">Total días</th><th>Por mes</th></tr></thead>
           <tbody>
             ${rankShown.map((p) => `
-              <tr class="${p.pos <= 5 ? "hot" : ""}">
+              <tr class="${p.pos <= 5 ? "hot" : ""} ${sinInc(p.nombre) ? "out" : ""}">
                 <td class="pos">${p.pos}</td>
                 <td><b>${esc(p.nombre)}</b>${p.activo ? "" : ` <span class="tag">No figura en la nómina actual</span>`}</td>
                 <td>${esc(storeName(p.tienda))}</td>
+                <td>${sinInc(p.nombre) ? `<span class="st-out">Sin incorporarse aún</span>` : `<span class="st-ok">Activo</span>`}</td>
                 ${AUS_TYPES.map((t) => `<td class="n ${p[t.key] ? "" : "zero"}">${p[t.key] ? fmtN(p[t.key]) : "–"}</td>`).join("")}
                 <td class="n tot">${fmtN(p.total)}</td>
                 <td><span class="months">${A.meses.map((m) => `<span class="mchip ${p.meses[m.key] ? "on" : ""}" title="${esc(m.label)}: ${fmtN(p.meses[m.key] || 0)} días">${esc(m.label.slice(0, 3))}${p.meses[m.key] ? ` ${fmtN(p.meses[m.key])}` : ""}</span>`).join("")}</span></td>
-              </tr>`).join("") || `<tr><td colspan="9" class="muted">Sin ausencias en el período.</td></tr>`}
+              </tr>`).join("") || `<tr><td colspan="10" class="muted">Sin ausencias en el período.</td></tr>`}
           </tbody>
         </table>
       </div>
