@@ -1,5 +1,5 @@
-import { encryptData, decryptData } from "./crypto.js";
-import { CONFIG } from "./config.js";
+import { encryptData, decryptData } from "./crypto.js?v=20261209b";
+import { CONFIG } from "./config.js?v=20261209b";
 
 // ---------- Constantes ----------
 const ROLES = {

@@ -452,3 +452,7 @@ table.franjas tr.tot th { color: #111827; }
 .man-sec li { margin: 5px 0; line-height: 1.5; font-size: 14.5px; }
 #view-vac .pills { display: flex !important; justify-content: flex-start; }
 .vg-c.none span { background: transparent; border: 1px dashed #e5e7eb; }
+@media (max-width: 800px) {
+  .tabs { flex-wrap: wrap; overflow: visible; gap: 4px; }
+  .tab { padding: 6px 10px; font-size: 13.5px; }
+}
