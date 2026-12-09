@@ -1,5 +1,5 @@
-import { encryptData, decryptData } from "./crypto.js?v=20261209c";
-import { CONFIG } from "./config.js?v=20261209c";
+import { encryptData, decryptData } from "./crypto.js?v=20261209d";
+import { CONFIG } from "./config.js?v=20261209d";
 
 // ---------- Constantes ----------
 const ROLES = {
@@ -1781,6 +1781,22 @@ function openVacDialog(kind, o = {}) {
   };
   if (!dlg.open) dlg.showModal();
 }
+
+// ---------- Auto-actualización: si hay una versión nueva publicada, recargar ----------
+const APP_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
+async function checkVersion() {
+  try {
+    const html = await (await fetch(`index.html?t=${Date.now()}`, { cache: "no-store" })).text();
+    const m = html.match(/js\/app\.js\?v=([\w-]+)/);
+    if (m && APP_VERSION && m[1] !== APP_VERSION && sessionStorage.getItem("a3_reloaded") !== m[1]) {
+      sessionStorage.setItem("a3_reloaded", m[1]);
+      if (state.dirty) { toast("Hay una versión nueva del sitio. Guardá tus cambios y recargá la página.", 8000); return; }
+      location.replace(location.pathname + "?v=" + m[1]);
+    }
+  } catch {}
+}
+checkVersion();
+setInterval(checkVersion, 5 * 60 * 1000);
 
 // ---------- Inicio ----------
 async function start(pw, remember) {
