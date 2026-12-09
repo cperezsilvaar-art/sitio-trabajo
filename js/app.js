@@ -1,5 +1,5 @@
-import { encryptData, decryptData } from "./crypto.js?v=20261209b";
-import { CONFIG } from "./config.js?v=20261209b";
+import { encryptData, decryptData } from "./crypto.js?v=20261209c";
+import { CONFIG } from "./config.js?v=20261209c";
 
 // ---------- Constantes ----------
 const ROLES = {
@@ -1130,7 +1130,7 @@ function vacData() {
   d.vacaciones ||= {};
   const v = d.vacaciones;
   v.temporada ||= { desde: "2026-12-01", hasta: "2027-04-30" };
-  v.horarios ||= {}; v.turnos ||= {}; v.periodos ||= []; v.movimientos ||= []; v.ingresos ||= []; v.confirmaciones ||= {};
+  v.horarios ||= {}; v.turnos ||= {}; v.periodos ||= []; v.movimientos ||= []; v.ingresos ||= []; v.confirmaciones ||= {}; v.excluidos ||= [];
   return v;
 }
 const horario = (s) => ({ abre: "08:00", cierra: "22:00", ...(vacData().horarios[s] || {}) });
@@ -1164,10 +1164,10 @@ const roleIdx = (r) => (VAC_ROLE_ORDER.indexOf(r) + 1 || 99);
 const byRole = (a, b) => roleIdx(a.role) - roleIdx(b.role) || a.name.localeCompare(b.name, "es");
 const baseStore = (p) => (p.trabajaEn && !isFloatStore(p.trabajaEn) ? p.trabajaEn : p.store);
 
-function allPlanPeople() {
+function allPlanPeople(withExcluded = false) {
   const v = vacData();
   return [
-    ...state.data.people.filter((p) => !p.vacante && p.role !== "BLOQ")
+    ...state.data.people.filter((p) => !p.vacante && p.role !== "BLOQ" && (withExcluded || !v.excluidos.includes(p.id)))
       .map((p) => ({ id: p.id, name: p.name, role: p.role, base: baseStore(p), ingreso: p.ingreso })),
     ...v.ingresos.map((i) => ({ id: i.id, name: i.name, role: i.role, base: i.store, ingreso: i.desde, nuevo: true })),
   ];
@@ -1272,7 +1272,8 @@ function renderVac() {
     else if (guest) { const m = sts.find((x) => x.mov); cls = "guest" + (guest < total ? " part" : ""); txt = `Viene a cubrir${m ? ` ${dm(m.mov.desde)} al ${dm(m.mov.hasta)}` : ""}`; }
     else if (n("pre") === total) { cls = "pre"; txt = `Todavía no ingresó (ingresa el ${dm(p.ingreso)})`; }
     else if (n("pre")) { cls = "ok pre-part"; txt = `Ingresa el ${dm(p.ingreso)}`; }
-    return `<td class="vg-c ${cls} ${w === selWeek ? "sel" : ""}" data-vact="week" data-day="${w.days[0]}" data-tip="${esc(p.name)}|Semana del ${dm(w.days[0])}|${esc(txt)}"><span></span></td>`;
+    const perId = (sts.find((x) => x.per) || {}).per?.id || "";
+    return `<td class="vg-c ${cls} ${w === selWeek ? "sel" : ""}" data-vact="week" data-day="${w.days[0]}" data-per="${perId}" data-tip="${esc(p.name)}|Semana del ${dm(w.days[0])}|${esc(txt)}"><span></span></td>`;
   };
   const weekMin = (w, fn) => Math.min(...w.days.map((d) => fn(dayCounts(s, people, d))));
   const countRow = (label, fn, crit) => `<tr class="vg-count"><th>${label}</th>${weeks.map((w) => {
@@ -1371,6 +1372,11 @@ function renderVac() {
     <section class="panel">
       <header class="panel-head">
         <h3>Flujo de la temporada</h3>
+        ${ed ? `<span class="vac-tools">
+          <button class="btn primary small" data-vact="dlg" data-k="agregar">➕ Agregar persona</button>
+          <button class="btn small" data-vact="dlg" data-k="periodo">🏖 Cargar vacaciones</button>
+          <button class="btn small" data-vact="dlg" data-k="mov">🔁 Mover / cubrir</button>
+        </span>` : ""}
         <span class="vg-legend">
           <span><i class="lg ok"></i>En la tienda</span><span><i class="lg vac"></i>Vacaciones</span><span><i class="lg lic"></i>Licencia</span>
           <span><i class="lg away"></i>En otra tienda</span><span><i class="lg guest"></i>Viene a cubrir</span><span><i class="lg pre"></i>Aún no ingresó</span>
@@ -1382,7 +1388,7 @@ function renderVac() {
           <tr class="vg-weeks"><th>Colaborador</th>${weeks.map((w) => `<th class="${w === selWeek ? "sel" : ""}" data-vact="week" data-day="${w.days[0]}" title="Semana del ${dm(w.days[0])}">${w.days[0].slice(8, 10)}</th>`).join("")}</tr>
         </thead>
         <tbody>
-          ${people.map((p) => `<tr><th><span class="vg-name">${esc(p.name)}</span><span class="vg-sub">${esc(VAC_ROLE[p.role] || p.role)} · ${esc(turnoTxt(turnoOf(p.id)))}${p.base !== s ? ` · de ${esc(storeName(p.base))}` : ""}${p.nuevo ? " · nuevo ingreso" : ""}</span></th>${weeks.map((w) => cell(p, w)).join("")}</tr>`).join("")}
+          ${people.map((p) => `<tr><th>${ed ? `<button class="vrow-btn" data-vact="menu" data-id="${esc(p.id)}" title="Acciones">⋯</button>` : ""}<span class="vg-name">${esc(p.name)}</span><span class="vg-sub">${esc(VAC_ROLE[p.role] || p.role)} · ${esc(turnoTxt(turnoOf(p.id)))}${p.base !== s ? ` · de ${esc(storeName(p.base))}` : ""}${p.nuevo ? " · nuevo ingreso" : ""}</span></th>${weeks.map((w) => cell(p, w)).join("")}</tr>`).join("")}
           <tr class="vg-sep"><th colspan="${weeks.length + 1}">Presentes por posición (mínimo de la semana)</th></tr>
           ${roles.map((r) => countRow(VAC_ROLE[r] || r, (x) => x.byRole[r] || 0, (RESP.includes(r) && nd.resp && !roles.some((o) => o !== r && RESP.includes(o))) || (FARMA.includes(r) && nd.farm && !roles.some((o) => o !== r && FARMA.includes(o))))).join("")}
           ${nd.resp && roles.filter((r) => RESP.includes(r)).length > 1 ? countRow("Responsables (Gte. + Senior)", (x) => x.resp, true) : ""}
@@ -1391,6 +1397,8 @@ function renderVac() {
           ${alertRow}
         </tbody>
       </table></div>` : `<p class="muted">Esta tienda no tiene personas cargadas.</p>`}
+      ${ed ? `<p class="muted small vac-help">Tocá <b>⋯</b> al lado de cada nombre para cargarle vacaciones, mandarlo a cubrir, cambiarlo de tienda, cambiar el turno o quitarlo. Tocá una semana pintada para editar ese período.</p>` : ""}
+      ${(() => { const ex = v.excluidos.map((id) => state.data.people.find((x) => x.id === id)).filter((x) => x && baseStore(x) === s); return ex.length ? `<p class="muted small">Quitados del cronograma: ${ex.map((x) => esc(x.name)).join(", ")}${ed ? ` · <button class="linkbtn" data-vact="dlg" data-k="agregar">volver a sumar</button>` : ""}</p>` : ""; })()}
     </section>
 
     <section class="panel vac-day">
@@ -1423,31 +1431,8 @@ function renderVac() {
 
     ${ed ? `
     <section class="panel vac-edit">
-      <header class="panel-head"><h3>Cargar y mover · ${esc(storeName(s))}</h3><span class="muted small">Los cambios quedan en la barra de arriba hasta que tocás <b>Guardar cambios</b></span></header>
-      <div class="vac-forms">
-        <form data-form="periodo" class="vf">
-          <h4>🏖 Vacaciones o licencia</h4>
-          <select name="personId" required><option value="">Colaborador…</option>${personOpts(ownPeople)}</select>
-          <div class="vf-row"><label>Desde<input type="date" name="desde" required min="${dayMin}" max="${dayMax}"></label><label>Hasta<input type="date" name="hasta" required min="${dayMin}" max="${dayMax}"></label></div>
-          <select name="tipo"><option value="vacaciones">Vacaciones</option><option value="licencia">Licencia</option></select>
-          <button class="btn primary small">Agregar</button>
-        </form>
-        <form data-form="mov" class="vf">
-          <h4>🔁 Mover / cubrir</h4>
-          <select name="personId" required><option value="">Colaborador (de cualquier tienda)…</option>${state.data.stores.map((st) => { const l = all.filter((p) => p.base === st.id).sort(byRole); return l.length ? `<optgroup label="${esc(st.name)}">${personOpts(l)}</optgroup>` : ""; }).join("")}</select>
-          <label>Trabaja en<select name="store">${state.data.stores.filter((x) => !isFloatStore(x.id)).map((x) => `<option value="${esc(x.id)}" ${x.id === s ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-          <div class="vf-row"><label>Desde<input type="date" name="desde" required min="${dayMin}" max="${dayMax}"></label><label>Hasta<input type="date" name="hasta" required min="${dayMin}" max="${dayMax}"></label></div>
-          <label>Turno en ese período${turnoSelect('name="preset"', null, true)}</label>
-          <button class="btn primary small">Agregar</button>
-        </form>
-        <form data-form="ingreso" class="vf">
-          <h4>➕ Incorporación prevista</h4>
-          <input name="name" required placeholder="Nombre y apellido (o “A cubrir”)">
-          <select name="role">${VAC_ROLE_ORDER.filter((r) => r !== "NA").map((r) => `<option value="${r}" ${r === "APB" ? "selected" : ""}>${VAC_ROLE[r]}</option>`).join("")}</select>
-          <label>Fecha de ingreso<input type="date" name="desde" required min="${dayMin}" max="${dayMax}"></label>
-          <label>Turno${turnoSelect('name="preset"', null, true).replace("Mantiene su turno", "— Sin turno —")}</label>
-          <button class="btn primary small">Agregar</button>
-        </form>
+      <header class="panel-head"><h3>Equipo, turnos y horario · ${esc(storeName(s))}</h3><span class="muted small">Los cambios quedan en la barra de arriba hasta que tocás <b>Guardar cambios</b></span></header>
+      <div class="vac-forms one">
         <div class="vf">
           <h4>🕘 Horario de la tienda</h4>
           <div class="vf-row"><label>Abre<input type="time" data-hor="abre" value="${esc(h.abre)}"></label><label>Cierra<input type="time" data-hor="cierra" value="${esc(h.cierra)}"></label></div>
@@ -1462,16 +1447,16 @@ function renderVac() {
           const t = turnoOf(p.id), pf = presetOf(t);
           const pers = v.periodos.filter((x) => x.personId === p.id).sort((x, y) => x.desde.localeCompare(y.desde));
           return `<tr>
-            <td><b>${esc(p.name)}</b>${p.nuevo ? ` <span class="tag">Nuevo ingreso ${dm(p.ingreso)}</span> <button class="note-del" data-vact="del-ing" data-id="${esc(p.id)}" title="Quitar incorporación">×</button>` : ""}</td>
+            <td><button class="vrow-btn" data-vact="menu" data-id="${esc(p.id)}" title="Acciones">⋯</button> <b>${esc(p.name)}</b>${p.nuevo ? ` <span class="tag">Nuevo ingreso ${dm(p.ingreso)}</span>` : ""}</td>
             <td>${esc(VAC_ROLE[p.role] || p.role)}</td>
             <td class="vt-turno">${turnoSelect(`data-turno="${esc(p.id)}"`, t)}${pf === "custom" ? `<span class="vf-row"><input type="time" data-tin="${esc(p.id)}" data-k="entra" value="${esc(t.entra)}"><input type="time" data-tin="${esc(p.id)}" data-k="sale" value="${esc(t.sale)}"></span>` : ""}</td>
-            <td>${pers.map((x) => `<span class="vchip ${x.tipo === "licencia" ? "lic" : "vac"}">${x.tipo === "licencia" ? "Lic." : "Vac."} ${dm(x.desde)}–${dm(x.hasta)}${x.nota ? ` · ${esc(x.nota)}` : ""}<button data-vact="del-per" data-id="${esc(x.id)}" title="Quitar">×</button></span>`).join("") || `<span class="muted small">—</span>`}</td>
+            <td>${pers.map((x) => `<span class="vchip ${x.tipo === "licencia" ? "lic" : "vac"}"><a href="#" data-vact="edit-per" data-id="${esc(x.id)}" title="Editar">${x.tipo === "licencia" ? "Lic." : "Vac."} ${dm(x.desde)}–${dm(x.hasta)}${x.nota ? ` · ${esc(x.nota)}` : ""}</a><button data-vact="del-per" data-id="${esc(x.id)}" title="Quitar">×</button></span>`).join("") || `<span class="muted small">—</span>`}</td>
           </tr>`;
         }).join("")}</tbody>
       </table></div>
 
       ${storeMovs.length ? `<h4 class="vac-sub">Movimientos que afectan a esta tienda</h4>
-      <ul class="vac-movs">${storeMovs.map((m) => `<li><b>${esc(personName(m.personId))}</b> trabaja en <b>${esc(storeName(m.store))}</b> del ${dm(m.desde)} al ${dm(m.hasta)}${m.entra ? ` · turno ${esc(m.entra)}–${esc(m.sale)}` : ""} <button class="note-del" data-vact="del-mov" data-id="${esc(m.id)}" title="Quitar">×</button></li>`).join("")}</ul>` : ""}
+      <ul class="vac-movs">${storeMovs.map((m) => `<li><b>${esc(personName(m.personId))}</b> trabaja en <b>${esc(storeName(m.store))}</b> del ${dm(m.desde)} al ${dm(m.hasta)}${m.entra ? ` · turno ${esc(m.entra)}–${esc(m.sale)}` : ""} <button class="linkbtn" data-vact="edit-mov" data-id="${esc(m.id)}">Editar</button> <button class="note-del" data-vact="del-mov" data-id="${esc(m.id)}" title="Quitar">×</button></li>`).join("")}</ul>` : ""}
     </section>` : `<p class="muted small vac-ro">Para cargar o mover gente hace falta el modo editor (ver la pestaña Manual).</p>`}
   `;
 }
@@ -1498,6 +1483,11 @@ $("#vac").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vact]");
   if (!b) return;
   const a = b.dataset.vact, v = vacData();
+  if (a === "menu") { e.preventDefault(); openVacMenu(b, b.dataset.id); return; }
+  if (a === "dlg") { openVacDialog(b.dataset.k, {}); return; }
+  if (a === "edit-per") { e.preventDefault(); openVacDialog("periodo", { perId: b.dataset.id }); return; }
+  if (a === "edit-mov") { openVacDialog("mov", { movId: b.dataset.id }); return; }
+  if (a === "week" && b.dataset.per && isEditor()) { vacUI.day = b.dataset.day < v.temporada.desde ? v.temporada.desde : b.dataset.day; renderVac(); openVacDialog("periodo", { perId: b.dataset.per }); return; }
   if (a === "store") { vacUI.store = b.dataset.id; renderVac(); }
   else if (a === "week") { vacUI.day = b.dataset.day < v.temporada.desde ? v.temporada.desde : b.dataset.day; renderVac(); }
   else if (a === "prevday" || a === "nextday") {
@@ -1557,6 +1547,240 @@ $("#vac").addEventListener("submit", (e) => {
   }
   vacChanged();
 });
+
+// --- Botones de acción del cronograma (menú ⋯ y diálogos)
+const vacMenu = document.createElement("div");
+vacMenu.className = "popover vac-menu";
+vacMenu.hidden = true;
+document.body.appendChild(vacMenu);
+const findPlan = (id) => allPlanPeople(true).find((p) => p.id === id);
+
+function openVacMenu(btn, id) {
+  const p = findPlan(id);
+  if (!p) return;
+  const items = [
+    ["periodo:vacaciones", "🏖", "Agregar vacaciones"],
+    ["periodo:licencia", "🩺", "Agregar licencia"],
+    ["mov", "🔁", "Mandar a cubrir a otra tienda (por fechas)"],
+    ["cambio", "🏪", "Cambiar de tienda (definitivo)"],
+    ["turno", "🕘", "Cambiar turno"],
+    ["editar", "✏️", "Ver / editar sus vacaciones"],
+    ["quitar", "🗑", p.nuevo ? "Eliminar esta incorporación" : "Quitar del cronograma"],
+  ];
+  vacMenu.innerHTML = `<div class="pm-name">${esc(p.name)}</div><div class="pm-sub">${esc(VAC_ROLE[p.role] || p.role)} · ${esc(storeName(p.base))}</div>
+    <div class="vm-list">${items.map(([k, i, l]) => `<button type="button" data-vm="${k}" class="${k === "quitar" ? "danger" : ""}"><span>${i}</span>${l}</button>`).join("")}</div>`;
+  vacMenu.hidden = false;
+  const r = btn.getBoundingClientRect();
+  const w = 290;
+  vacMenu.style.width = w + "px";
+  vacMenu.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + "px";
+  vacMenu.style.top = r.bottom + scrollY + 4 + "px";
+  vacMenu.onclick = (e) => {
+    const b = e.target.closest("[data-vm]");
+    if (!b) return;
+    vacMenu.hidden = true;
+    const [k, tipo] = b.dataset.vm.split(":");
+    openVacDialog(k, { personId: id, tipo });
+  };
+}
+document.addEventListener("click", (e) => {
+  if (!vacMenu.hidden && !vacMenu.contains(e.target) && !e.target.closest("[data-vact='menu']")) vacMenu.hidden = true;
+});
+
+const dlg = document.createElement("dialog");
+dlg.id = "vac-dlg";
+dlg.innerHTML = `<form class="dialog-body" method="dialog"></form>`;
+document.body.appendChild(dlg);
+const dlgForm = dlg.querySelector("form");
+
+function openVacDialog(kind, o = {}) {
+  const v = vacData(), s = vacUI.store, all = allPlanPeople();
+  const dMin = v.temporada.desde, dMax = v.temporada.hasta;
+  const p = o.personId ? findPlan(o.personId) : null;
+  const prs = presets(p ? p.base : s);
+  const presetOpts = (sel, first) => `${first}${Object.entries(prs).map(([k, x]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${x.label} (${x.entra}–${x.sale})</option>`).join("")}`;
+  const allOpts = (sel) => state.data.stores.map((st) => { const l = all.filter((x) => x.base === st.id).sort(byRole); return l.length ? `<optgroup label="${esc(st.name)}">${l.map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.name)} · ${esc(VAC_ROLE[x.role] || x.role)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  const storeOpts = (sel, floats = false) => state.data.stores.filter((x) => floats || !isFloatStore(x.id)).map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+  const dates = (a = "", b = "") => `<div class="vf-row"><label>Desde<input type="date" name="desde" required min="${dMin}" max="${dMax}" value="${a}"></label><label>Hasta<input type="date" name="hasta" required min="${dMin}" max="${dMax}" value="${b}"></label></div>`;
+  const who = p ? `<p class="dlg-who"><b>${esc(p.name)}</b> · ${esc(VAC_ROLE[p.role] || p.role)} · ${esc(storeName(p.base))}</p>` : "";
+  const footer = (ok, extra = "") => `<div class="row end">${extra}<span class="spacer"></span><button type="button" class="btn ghost small" data-dlg="cancel">Cancelar</button><button type="submit" class="btn primary small">${ok}</button></div>`;
+  let html = "", onSubmit = null;
+
+  if (kind === "periodo") {
+    const per = o.perId ? v.periodos.find((x) => x.id === o.perId) : null;
+    const tipo = per?.tipo || o.tipo || "vacaciones";
+    const pid = per?.personId || o.personId;
+    const pp = pid ? findPlan(pid) : null;
+    html = `<h3>${per ? "Editar" : "Agregar"} ${tipo === "licencia" ? "licencia" : "vacaciones"}</h3>
+      ${pp ? `<p class="dlg-who"><b>${esc(pp.name)}</b> · ${esc(VAC_ROLE[pp.role] || pp.role)} · ${esc(storeName(pp.base))}</p>` : `<label>Colaborador<select name="personId" required><option value="">Elegí…</option>${allOpts(vacUI.store && "")}</select></label>`}
+      <label>Tipo<select name="tipo"><option value="vacaciones" ${tipo !== "licencia" ? "selected" : ""}>Vacaciones</option><option value="licencia" ${tipo === "licencia" ? "selected" : ""}>Licencia</option></select></label>
+      ${dates(per?.desde, per?.hasta)}
+      <label>Nota (opcional)<input name="nota" value="${esc(per?.nota || "")}" placeholder="Ej.: quedan 5 días para julio"></label>
+      ${footer(per ? "Guardar" : "Agregar", per ? `<button type="button" class="btn danger small" data-dlg="del-per">Eliminar</button>` : "")}`;
+    onSubmit = (f) => {
+      const personId = pid || f.get("personId");
+      const rec = { personId, tipo: f.get("tipo"), desde: f.get("desde"), hasta: f.get("hasta") };
+      if (f.get("nota").trim()) rec.nota = f.get("nota").trim();
+      if (v.periodos.some((x) => x.id !== per?.id && x.personId === personId && x.desde <= rec.hasta && rec.desde <= x.hasta)) toast("Ojo: se superpone con otro período de esa persona.", 5000);
+      if (per) { Object.assign(per, rec); if (!rec.nota) delete per.nota; } else v.periodos.push({ id: uid("v"), ...rec });
+    };
+    dlg.dataset.perId = per?.id || "";
+  }
+
+  if (kind === "mov") {
+    const m = o.movId ? v.movimientos.find((x) => x.id === o.movId) : null;
+    const pid = m?.personId || o.personId;
+    const pre = m?.entra ? Object.keys(prs).find((k) => prs[k].entra === m.entra && prs[k].sale === m.sale) : "";
+    const defStore = m?.store || (pid && findPlan(pid)?.base !== s ? s : "");
+    html = `<h3>${m ? "Editar cobertura" : "Mover / cubrir en otra tienda"}</h3>
+      <p class="muted small">Por un período: la persona trabaja en otra tienda y después vuelve a la suya.</p>
+      <label>Colaborador<select name="personId" required><option value="">Elegí…</option>${allOpts(pid)}</select></label>
+      <label>Trabaja en<select name="store" required><option value="">Elegí la tienda…</option>${storeOpts(defStore)}</select></label>
+      ${dates(m?.desde, m?.hasta)}
+      <label>Turno en ese período<select name="preset">${presetOpts(pre, `<option value="">Mantiene su turno</option>`)}</select></label>
+      ${footer(m ? "Guardar" : "Agregar", m ? `<button type="button" class="btn danger small" data-dlg="del-mov">Eliminar</button>` : "")}`;
+    onSubmit = (f) => {
+      const rec = { personId: f.get("personId"), store: f.get("store"), desde: f.get("desde"), hasta: f.get("hasta") };
+      const pr = prs[f.get("preset")];
+      if (pr) { rec.entra = pr.entra; rec.sale = pr.sale; }
+      if (m) { delete m.entra; delete m.sale; Object.assign(m, rec); } else v.movimientos.push({ id: uid("m"), ...rec });
+      if (!m && rec.store !== s) toast(`Cargado. Lo ves en el flujo de ${storeName(rec.store)} como “viene a cubrir”.`, 5000);
+    };
+    dlg.dataset.movId = m?.id || "";
+  }
+
+  if (kind === "cambio") {
+    html = `<h3>Cambiar de tienda (definitivo)</h3>${who}
+      <p class="muted small">Pasa a ser de la otra tienda desde ahora: también cambia en el Organigrama. Para un reemplazo por fechas usá “Mandar a cubrir”.</p>
+      <label>Nueva tienda<select name="store" required>${storeOpts(p.base, true)}</select></label>
+      ${footer("Cambiar")}`;
+    onSubmit = (f) => {
+      const to = f.get("store");
+      if (p.nuevo) { v.ingresos.find((i) => i.id === p.id).store = to; return; }
+      const real = state.data.people.find((x) => x.id === p.id);
+      if (isFloatStore(real.store) && !isFloatStore(to)) real.trabajaEn = to;
+      else { real.store = to; delete real.trabajaEn; }
+      renderStores(); renderChart();
+      toast(`${p.name} ahora es de ${storeName(to)}.`);
+    };
+  }
+
+  if (kind === "turno") {
+    const t = turnoOf(p.id);
+    const pre = t ? Object.keys(prs).find((k) => prs[k].entra === t.entra && prs[k].sale === t.sale) || "custom" : "";
+    html = `<h3>Turno</h3>${who}
+      <label>Turno<select name="preset" data-dlg-turno>${presetOpts(pre, `<option value="">— Sin turno —</option>`)}<option value="custom" ${pre === "custom" ? "selected" : ""}>Otro horario…</option></select></label>
+      <div class="vf-row dlg-custom" ${pre === "custom" ? "" : "hidden"}><label>Entra<input type="time" name="entra" value="${esc(t?.entra || prs.manana.entra)}"></label><label>Sale<input type="time" name="sale" value="${esc(t?.sale || prs.manana.sale)}"></label></div>
+      ${footer("Guardar")}`;
+    onSubmit = (f) => {
+      const k = f.get("preset");
+      if (!k) delete v.turnos[p.id];
+      else if (k === "custom") v.turnos[p.id] = { entra: f.get("entra"), sale: f.get("sale"), custom: true };
+      else v.turnos[p.id] = { entra: prs[k].entra, sale: prs[k].sale };
+    };
+  }
+
+  if (kind === "editar") {
+    const pers = v.periodos.filter((x) => x.personId === p.id).sort((a, b) => a.desde.localeCompare(b.desde));
+    const movs = v.movimientos.filter((x) => x.personId === p.id).sort((a, b) => a.desde.localeCompare(b.desde));
+    html = `<h3>Vacaciones y movimientos</h3>${who}
+      <ul class="dlg-list">
+        ${pers.map((x) => `<li><span class="vchip ${x.tipo === "licencia" ? "lic" : "vac"}">${x.tipo === "licencia" ? "Licencia" : "Vacaciones"} ${dm(x.desde)} al ${dm(x.hasta)}</span>${x.nota ? ` <span class="muted small">${esc(x.nota)}</span>` : ""}
+          <span class="spacer"></span><button type="button" class="btn ghost small" data-dlg="go-per" data-id="${x.id}">Editar</button><button type="button" class="btn ghost small" data-dlg="rm-per" data-id="${x.id}">Eliminar</button></li>`).join("")}
+        ${movs.map((x) => `<li><span class="vchip mov">En ${esc(storeName(x.store))} ${dm(x.desde)} al ${dm(x.hasta)}</span>
+          <span class="spacer"></span><button type="button" class="btn ghost small" data-dlg="go-mov" data-id="${x.id}">Editar</button><button type="button" class="btn ghost small" data-dlg="rm-mov" data-id="${x.id}">Eliminar</button></li>`).join("")}
+        ${pers.length || movs.length ? "" : `<li class="muted small">No tiene nada cargado.</li>`}
+      </ul>
+      <div class="row end"><button type="button" class="btn small" data-dlg="add-vac">+ Agregar vacaciones</button><span class="spacer"></span><button type="button" class="btn ghost small" data-dlg="cancel">Cerrar</button></div>`;
+  }
+
+  if (kind === "quitar") {
+    html = p.nuevo
+      ? `<h3>Eliminar incorporación</h3>${who}<p>Se borra del cronograma junto con sus vacaciones y movimientos.</p>${footer("Eliminar")}`
+      : `<h3>Quitar del cronograma</h3>${who}
+        <label class="check"><input type="radio" name="modo" value="crono" checked> Solo del cronograma de vacaciones (sigue en el Organigrama)</label>
+        <label class="check"><input type="radio" name="modo" value="baja"> Es baja: quitarlo también del Organigrama</label>
+        <p class="muted small">Se borran sus vacaciones y movimientos cargados.</p>${footer("Quitar")}`;
+    onSubmit = (f) => {
+      v.periodos = v.periodos.filter((x) => x.personId !== p.id);
+      v.movimientos = v.movimientos.filter((x) => x.personId !== p.id);
+      delete v.turnos[p.id];
+      if (p.nuevo) v.ingresos = v.ingresos.filter((x) => x.id !== p.id);
+      else if (f.get("modo") === "baja") { state.data.people = state.data.people.filter((x) => x.id !== p.id); renderStores(); renderChart(); }
+      else v.excluidos.push(p.id);
+    };
+  }
+
+  if (kind === "agregar") {
+    html = `<h3>Agregar persona al cronograma de ${esc(storeName(s))}</h3>
+      <div class="dlg-tabs">
+        <label class="kchip"><input type="radio" name="modo" value="nuevo" checked><span>Nueva incorporación</span></label>
+        <label class="kchip"><input type="radio" name="modo" value="otra"><span>Alguien de otra tienda (por fechas)</span></label>
+        ${v.excluidos.some((id) => state.data.people.find((x) => x.id === id && baseStore(x) === s)) ? `<label class="kchip"><input type="radio" name="modo" value="volver"><span>Volver a sumar a alguien quitado</span></label>` : ""}
+      </div>
+      <div data-modo="nuevo">
+        <label>Nombre y apellido<input name="name" placeholder="Nombre (o “A cubrir”)"></label>
+        <label>Puesto<select name="role">${VAC_ROLE_ORDER.filter((r) => r !== "NA").map((r) => `<option value="${r}" ${r === "APB" ? "selected" : ""}>${VAC_ROLE[r]}</option>`).join("")}</select></label>
+        <label>Fecha de ingreso<input type="date" name="ingreso" min="${dMin}" max="${dMax}"></label>
+        <label>Turno<select name="preset">${presetOpts("", `<option value="">— Sin turno —</option>`)}</select></label>
+      </div>
+      <div data-modo="otra" hidden>
+        <label>Colaborador<select name="personId"><option value="">Elegí…</option>${allOpts("")}</select></label>
+        ${dates().replaceAll("required ", "")}
+        <label>Turno en ese período<select name="preset2">${presetOpts("", `<option value="">Mantiene su turno</option>`)}</select></label>
+      </div>
+      <div data-modo="volver" hidden>
+        <label>Colaborador<select name="volver">${v.excluidos.map((id) => state.data.people.find((x) => x.id === id && baseStore(x) === s)).filter(Boolean).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>
+      </div>
+      ${footer("Agregar")}`;
+    onSubmit = (f) => {
+      const modo = f.get("modo");
+      if (modo === "nuevo") {
+        if (!f.get("name").trim() || !f.get("ingreso")) throw new Error("Completá nombre y fecha de ingreso.");
+        const id = uid("i");
+        v.ingresos.push({ id, name: f.get("name").trim(), role: f.get("role"), store: s, desde: f.get("ingreso") });
+        const pr = prs[f.get("preset")];
+        if (pr) v.turnos[id] = { entra: pr.entra, sale: pr.sale };
+      } else if (modo === "otra") {
+        if (!f.get("personId") || !f.get("desde") || !f.get("hasta")) throw new Error("Elegí la persona y las fechas.");
+        const rec = { id: uid("m"), personId: f.get("personId"), store: s, desde: f.get("desde"), hasta: f.get("hasta") };
+        const pr = prs[f.get("preset2")];
+        if (pr) { rec.entra = pr.entra; rec.sale = pr.sale; }
+        v.movimientos.push(rec);
+      } else {
+        v.excluidos = v.excluidos.filter((id) => id !== f.get("volver"));
+      }
+    };
+  }
+
+  dlgForm.innerHTML = html;
+  dlgForm.onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(dlgForm);
+    if (f.get("desde") && f.get("hasta") && f.get("hasta") < f.get("desde")) return toast("La fecha “hasta” es anterior a “desde”.");
+    try { onSubmit && onSubmit(f); } catch (ex) { return toast(ex.message); }
+    dlg.close();
+    vacChanged();
+  };
+  dlgForm.onclick = (e) => {
+    const b = e.target.closest("[data-dlg]");
+    if (!b) return;
+    const a = b.dataset.dlg;
+    if (a === "cancel") dlg.close();
+    if (a === "del-per" && confirm("¿Eliminar este período?")) { v.periodos = v.periodos.filter((x) => x.id !== dlg.dataset.perId); dlg.close(); vacChanged(); }
+    if (a === "del-mov" && confirm("¿Eliminar esta cobertura?")) { v.movimientos = v.movimientos.filter((x) => x.id !== dlg.dataset.movId); dlg.close(); vacChanged(); }
+    if (a === "go-per") openVacDialog("periodo", { perId: b.dataset.id });
+    if (a === "go-mov") openVacDialog("mov", { movId: b.dataset.id });
+    if (a === "rm-per" && confirm("¿Eliminar este período?")) { v.periodos = v.periodos.filter((x) => x.id !== b.dataset.id); vacChanged(); openVacDialog("editar", o); }
+    if (a === "rm-mov" && confirm("¿Eliminar esta cobertura?")) { v.movimientos = v.movimientos.filter((x) => x.id !== b.dataset.id); vacChanged(); openVacDialog("editar", o); }
+    if (a === "add-vac") openVacDialog("periodo", { personId: o.personId, tipo: "vacaciones" });
+  };
+  dlgForm.onchange = (e) => {
+    if (e.target.name === "modo") dlgForm.querySelectorAll("[data-modo]").forEach((d) => (d.hidden = d.dataset.modo !== e.target.value));
+    if (e.target.hasAttribute("data-dlg-turno")) dlgForm.querySelector(".dlg-custom").hidden = e.target.value !== "custom";
+  };
+  if (!dlg.open) dlg.showModal();
+}
 
 // ---------- Inicio ----------
 async function start(pw, remember) {
