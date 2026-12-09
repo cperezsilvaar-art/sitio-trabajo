@@ -1,5 +1,5 @@
-import { encryptData, decryptData } from "./crypto.js?v=20261209d";
-import { CONFIG } from "./config.js?v=20261209d";
+import { encryptData, decryptData } from "./crypto.js?v=20261209e";
+import { CONFIG } from "./config.js?v=20261209e";
 
 // ---------- Constantes ----------
 const ROLES = {
@@ -424,8 +424,8 @@ function openCardMenu(cardEl) {
     </form>
     ${cardNotesHTML(p)}
     ${isEditor() ? `<div class="pm-edit">
-      <button class="btn small" data-act="edit">Editar datos</button>
-      <button class="btn small danger" data-act="remove">Quitar del organigrama</button></div>` : ""}
+      <button type="button" class="btn small" data-act="edit">Editar datos</button>
+      <button type="button" class="btn small danger" data-act="remove">Quitar del organigrama</button></div>` : ""}
   `;
   m.hidden = false;
   m.dataset.pid = p.id;
@@ -444,7 +444,7 @@ function openCardMenu(cardEl) {
       $(".pm-edit", m).hidden = true;
       return;
     }
-    if (b.type === "submit") return;
+    if (b.closest(".pm-form")) return;
     if (b.dataset.act === "remove" && confirm(`¿Quitar a ${p.name} del organigrama?`)) {
       state.data.people = state.data.people.filter((x) => x.id !== p.id);
       markDirty(); renderStores(); renderChart();
