@@ -1,11 +1,13 @@
 # sitio-trabajo
 Coordinador de Recursos Humanos - Farmatodo
 
-Sitio web del **Área 3 · Operaciones** con tres secciones:
+Sitio web del **Área 3 · Operaciones** con estas secciones:
 
 1. **Organigrama dinámico por tienda**: Gerente de Tienda arriba con el Director Técnico al costado; debajo los APV Senior, luego los Asistentes de Piso de Venta y, abajo, Dermo y Asesoras. Las tarjetas se arrastran entre niveles o se tocan para cambiar el puesto o mover a otra tienda.
 2. **Minuta semanal**: cada viernes se carga una minuta con 9 bloques (Capacitación, Ausentismo y licencias, Casos críticos, Sanciones disciplinarias, Bajas, Movimientos internos, Reuniones con colaboradores, Horas extras de la semana, Ingresos). Queda todo el historial, con buscador.
 3. **Casos críticos**: tablero de ausentismo desde agosto 2026 (enfermedad, ART, enfermedad de familiar y ausencias injustificadas; sin vacaciones ni licencias pagas): participación de cada tienda, días por mes y ranking de colaboradores. Los datos se cargan cifrados junto con el resto.
+4. **Vacaciones**: temporada diciembre a abril por tienda. Flujo semana a semana de cada colaborador (vacaciones, licencias, coberturas entre tiendas, incorporaciones previstas), presentes por posición, con cuántos abre la tienda y gente por franja horaria según los turnos. Alertas cuando no queda farmacéutico o responsable. Botón **Confirmar** para que el Gerente de Operaciones dé el OK por tienda (si después se cambia algo, pide reconfirmar).
+5. **Manual**: guía de uso de todo el sitio, dentro del mismo sitio.
 
 ## Mis notas privadas (solo modo editor)
 Con el token cargado aparece **🔒 Abrir mis notas y pendientes**. Se usa una **clave propia, distinta a la del sitio** (la primera vez que la ingresás se crea la libreta). Permite:

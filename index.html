@@ -30,6 +30,8 @@
         <button class="tab active" data-view="org" role="tab">Organigrama</button>
         <button class="tab" data-view="minutes" role="tab">Minuta semanal</button>
         <button class="tab" data-view="casos" role="tab">Casos críticos</button>
+        <button class="tab" data-view="vac" role="tab">Vacaciones</button>
+        <button class="tab" data-view="manual" role="tab">Manual</button>
       </nav>
       <div class="top-actions">
         <span id="editor-badge" class="badge" hidden>Modo editor</span>
@@ -71,6 +73,89 @@
       </div>
     </main>
 
+    <!-- VACACIONES -->
+    <main id="view-vac" class="view" hidden>
+      <div id="vac"></div>
+    </main>
+
+    <!-- MANUAL -->
+    <main id="view-manual" class="view" hidden>
+      <article class="manual">
+        <h2 class="store-title">Manual del sitio</h2>
+        <p class="hint">Cómo usar cada parte. Se entra siempre con la misma dirección y la contraseña del sitio.</p>
+        <nav class="man-toc">
+          <a href="#man-org">Organigrama</a><a href="#man-min">Minuta semanal</a><a href="#man-casos">Casos críticos</a><a href="#man-vac">Vacaciones</a><a href="#man-conf">Confirmar vacaciones (gerente)</a><a href="#man-editor">Modo editor y notas</a>
+        </nav>
+
+        <section id="man-org" class="man-sec">
+          <h3>1 · Organigrama</h3>
+          <ul>
+            <li>Elegí la tienda arriba (o en el desplegable desde el celular). El título es el nombre de la tienda.</li>
+            <li>Arriba está el Gerente de Tienda; al costado el Director Técnico (y los farmacéuticos auxiliares). A la izquierda, en gris, quienes no son presenciales o tienen bloqueo.</li>
+            <li>Debajo: APV Senior, Asistentes de Piso de Venta (APV) y, abajo, Dermo y Asesoras. En amarillo, los flotantes que trabajan en esa tienda.</li>
+            <li>Cada tarjeta muestra puesto, nombre, fecha de ingreso, antigüedad y edad. Tocala para ver más datos.</li>
+            <li><b>Mover gente:</b> arrastrá la tarjeta a otro nivel para cambiar el puesto, o tocala y elegí otro puesto o “Mover a otra tienda”. Después tocá <b>Guardar cambios</b> en la barra amarilla.</li>
+          </ul>
+        </section>
+
+        <section id="man-min" class="man-sec">
+          <h3>2 · Minuta semanal</h3>
+          <ul>
+            <li>Cada viernes se carga una minuta con 9 bloques: capacitación, ausentismo y licencias, casos críticos, sanciones, bajas, movimientos internos, reuniones, horas extras e ingresos.</li>
+            <li>A la izquierda está el historial con buscador; a la derecha, la minuta elegida.</li>
+            <li>Para cargar una nueva (modo editor): <b>+ Nueva minuta</b>, completar los cuadros de texto (una línea por novedad) y <b>Guardar minuta</b>.</li>
+          </ul>
+        </section>
+
+        <section id="man-casos" class="man-sec">
+          <h3>3 · Casos críticos</h3>
+          <ul>
+            <li>Ausentismo desde agosto 2026: enfermedad, ART, enfermedad de familiar y ausencias injustificadas. No incluye vacaciones ni licencias pagas.</li>
+            <li>Botones de período (desde agosto o un mes). El gráfico muestra qué parte del ausentismo del área aporta cada tienda; tocá una tienda para filtrar el ranking.</li>
+            <li>En el ranking, la columna <b>Estado</b> marca en naranja a quienes siguen <b>sin incorporarse aún</b> (licencias prolongadas).</li>
+            <li>Se actualiza cuando RRHH carga las novedades del mes.</li>
+          </ul>
+        </section>
+
+        <section id="man-vac" class="man-sec">
+          <h3>4 · Vacaciones</h3>
+          <ol>
+            <li><b>Estado de las tiendas:</b> la tabla de arriba muestra cada tienda con cuántas personas salen, el día con menos gente, los días con alerta y el estado: <span class="vst st-sin">Sin cargar</span> <span class="vst st-carg">Cargada · falta confirmar</span> <span class="vst st-conf">Confirmada ✔</span> <span class="vst st-chg">Cambió después de confirmar</span>.</li>
+            <li><b>Flujo de la temporada:</b> una fila por colaborador y una columna por semana (diciembre a abril). Los colores muestran si está en la tienda, de vacaciones, de licencia, cubriendo en otra tienda, si viene a cubrir o si todavía no ingresó. Pasá el mouse por una celda para ver el detalle. Abajo se ve cuántos quedan por posición en el peor día de cada semana; en rojo, si no queda ningún farmacéutico o ningún responsable (Gerente o Senior). ⚠ marca las semanas con algún día así.</li>
+            <li><b>Cómo queda un día:</b> tocá una semana (o elegí la fecha con ◀ ▶). Se ve <b>con cuántos abre</b> la tienda, cuántos hay presentes y cuánta gente hay en <b>cada franja horaria</b> por posición. Las horas en rojo no tienen farmacéutico o responsable.</li>
+            <li><b>Cargar (modo editor):</b>
+              <ul>
+                <li><b>Vacaciones o licencia:</b> elegí la persona, desde y hasta.</li>
+                <li><b>Mover / cubrir:</b> elegí a alguien de cualquier tienda (o flotante), a qué tienda va, las fechas y, si cambia, el turno. Sirve para cubrir vacaciones o para pasar a alguien de turno.</li>
+                <li><b>Incorporación prevista:</b> nombre (o “A cubrir”), puesto, fecha de ingreso (enero a abril) y turno. Aparece en el flujo desde esa fecha.</li>
+                <li><b>Turnos:</b> en la tabla del equipo, cada persona tiene su turno (Mañana, Intermedio, Tarde u Otro horario). Sin turno no suma en las franjas.</li>
+                <li><b>Horario de la tienda:</b> apertura y cierre; arma las franjas y los turnos rápidos.</li>
+              </ul>
+              Los cambios se publican con <b>Guardar cambios</b> en la barra amarilla.</li>
+          </ol>
+        </section>
+
+        <section id="man-conf" class="man-sec">
+          <h3>5 · Confirmar vacaciones (Gerente de Operaciones)</h3>
+          <ol>
+            <li>Entrá a <b>Vacaciones</b>, elegí la tienda y revisá el flujo y los días con alerta.</li>
+            <li>Si está bien, tocá <b>✔ Confirmar</b>. Queda registrado quién confirmó y la fecha, y se publica solo.</li>
+            <li>Si después se cambia algo de esa tienda (vacaciones, movimientos, turnos o ingresos), el estado pasa a <span class="vst st-chg">Cambió después de confirmar</span> y hay que volver a confirmar.</li>
+            <li><b>Primera vez en un dispositivo:</b> confirmar guarda en el sitio, así que ese navegador necesita el acceso (token) que configura RRHH en ⚙︎ Configuración → Token. En el mismo lugar se completa <b>Tu nombre</b> para que la confirmación quede a tu nombre.</li>
+          </ol>
+        </section>
+
+        <section id="man-editor" class="man-sec">
+          <h3>6 · Modo editor y notas privadas</h3>
+          <ul>
+            <li>⚙︎ <b>Configuración → Token de GitHub</b> activa el modo editor en ese navegador (cargar minutas, mover gente, cargar vacaciones, publicar). Sin token, los cambios del organigrama quedan solo en ese dispositivo.</li>
+            <li><b>Notas privadas (solo RRHH):</b> en el organigrama, <b>🔒 Abrir mis notas</b> con una clave propia. Permite anotar pedidos, menciones y notas por colaborador y pendientes por tienda. Nadie más puede leerlas.</li>
+            <li>Desde Configuración también se cambia la contraseña del sitio y se descarga un respaldo.</li>
+          </ul>
+        </section>
+      </article>
+    </main>
+
     <!-- CASOS CRÍTICOS -->
     <main id="view-casos" class="view" hidden>
       <div id="casos"></div>
@@ -91,6 +176,8 @@
         <button type="button" id="btn-token-save" class="btn primary small">Guardar token</button>
         <button type="button" id="btn-token-clear" class="btn ghost small">Quitar token</button>
       </div>
+      <label for="my-name">Tu nombre (queda registrado al confirmar vacaciones)</label>
+      <input id="my-name" placeholder="Ej.: Eduardo" autocomplete="off">
       <hr>
       <div id="pw-change" hidden>
         <label for="new-pw">Cambiar contraseña de acceso</label>
