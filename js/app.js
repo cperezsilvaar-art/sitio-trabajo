@@ -223,6 +223,7 @@ function renderAll() {
   $("#editor-badge").hidden = !isEditor();
   $("#btn-new-minute").hidden = !isEditor();
   $("#pw-change").hidden = !isEditor();
+  $("#import-block").hidden = !isEditor();
   renderDirty();
   renderStores();
   renderChart();
@@ -230,6 +231,7 @@ function renderAll() {
   renderMinuteList();
   renderMinuteDetail();
   renderCasos();
+  renderRep();
   renderVac();
 }
 
@@ -688,6 +690,100 @@ $("#btn-pw-change").addEventListener("click", async () => {
     msg.textContent = "Error: " + e.message;
   }
 });
+// Importar los bloques de reportes desde un JSON, sin tocar el resto de los datos.
+const REP_KEYS = ["ausentismo", "horasExtras", "faltantes"];
+
+// Busca el id de tienda a partir del nombre que trae el archivo. Prueba también
+// lo que está antes y dentro del paréntesis: "25 de Mayo (Nobleza)" tiene que
+// encontrar tanto "25 de Mayo" como "La Nobleza".
+function storeIdPorNombre(nombre) {
+  const txt = String(nombre ?? "");
+  if (!txt.trim()) return null;
+  const st = state.data.stores || [];
+  const exacto = st.find((s) => s.id === txt);
+  if (exacto) return exacto.id;
+  const partes = [txt, txt.replace(/\(.*?\)/g, ""), ...(txt.match(/\(([^)]*)\)/g) || []).map((p) => p.slice(1, -1))]
+    .map(norm).filter(Boolean);
+  for (const p of partes) { const h = st.find((s) => norm(s.name) === p); if (h) return h.id; }
+  for (const p of partes) {
+    const h = st.find((s) => { const n = norm(s.name); return n.includes(p) || p.includes(n); });
+    if (h) return h.id;
+  }
+  return null;
+}
+// Devuelve el nombre tal como ya está escrito en los datos, para que la persona
+// no quede partida en dos filas del ranking por una diferencia de tipeo.
+function nombreExistente(nombre, conocidos) {
+  const n = norm(nombre);
+  if (conocidos.has(n)) return conocidos.get(n);
+  const corto = n.split(" ").slice(0, 3).join("");
+  for (const [k, v] of conocidos) {
+    if (k.replace(/ /g, "").startsWith(corto) || corto.startsWith(k.replace(/ /g, ""))) return v;
+  }
+  return nombre;
+}
+// Mete un mes nuevo de ausentismo en el bloque que ya está, reemplazando ese mes si ya existía.
+function mergeAusentismo(A, nuevo) {
+  const base = A && A.registros ? A : { meses: [], dotacion: {}, registros: [], sinIncorporar: [] };
+  const mes = nuevo.mes;
+  const conocidos = new Map();
+  for (const r of base.registros) if (!conocidos.has(norm(r.nombre))) conocidos.set(norm(r.nombre), r.nombre);
+  const sinTienda = [];
+  const regs = (nuevo.registros || []).map((r) => {
+    const id = storeIdPorNombre(r.tienda);
+    if (!id) sinTienda.push(r.tienda);
+    return { ...r, tienda: id || r.tienda, nombre: nombreExistente(r.nombre, conocidos), mes: mes.key };
+  });
+  const meses = base.meses.some((m) => m.key === mes.key) ? base.meses : [...base.meses, mes].sort((a, b) => a.key.localeCompare(b.key));
+  const dot = {};
+  for (const [nombre, n] of Object.entries(nuevo.dotacion || {})) {
+    const id = storeIdPorNombre(nombre);
+    if (id) dot[id] = n; else sinTienda.push(nombre);
+  }
+  return {
+    datos: { ...base, meses, registros: [...base.registros.filter((r) => r.mes !== mes.key), ...regs],
+             dotacion: { ...base.dotacion, [mes.key]: dot }, actualizado: nuevo.actualizado || base.actualizado },
+    sinTienda: [...new Set(sinTienda)],
+  };
+}
+
+$("#import-file").addEventListener("change", async (e) => {
+  const msg = $("#import-msg");
+  const file = e.target.files?.[0];
+  if (!file) return;
+  msg.textContent = "Leyendo…";
+  try {
+    const raw = JSON.parse(await file.text());
+    const src = raw && typeof raw === "object" ? (raw.data && typeof raw.data === "object" ? raw.data : raw) : null;
+    if (!src) throw new Error("El archivo no tiene un objeto JSON.");
+    const hechos = [];
+    let avisos = [];
+
+    if (src.ausentismoMes && src.ausentismoMes.mes) {
+      const { datos, sinTienda } = mergeAusentismo(state.data.ausentismo, src.ausentismoMes);
+      state.data.ausentismo = datos;
+      hechos.push(`ausentismo de ${src.ausentismoMes.mes.label}`);
+      if (sinTienda.length) avisos.push(`no encontré estas tiendas en el sitio: ${sinTienda.join(", ")}`);
+    }
+    for (const k of REP_KEYS) {
+      if (src[k] && typeof src[k] === "object") {
+        state.data[k] = src[k];
+        hechos.push({ ausentismo: "ausentismo (bloque completo)", horasExtras: "horas extras", faltantes: "faltantes de caja" }[k]);
+      }
+    }
+    if (!hechos.length) throw new Error("No trae ningún bloque de reportes que pueda cargar.");
+
+    markDirty();
+    renderCasos();
+    renderRep();
+    msg.textContent = `Cargado: ${hechos.join(", ")}. Ahora tocá «Publicar cambios» para que lo vea el gerente.`
+      + (avisos.length ? ` Aviso: ${avisos.join("; ")}.` : "");
+  } catch (err) {
+    msg.textContent = "No se pudo importar: " + err.message;
+  } finally {
+    e.target.value = "";
+  }
+});
 $("#btn-backup").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `respaldo-area3-${toISO(new Date())}.json` });
@@ -874,8 +970,178 @@ document.addEventListener("click", (e) => {
   const m = e.target.closest("[data-aus-mes]");
   if (m) { aus.mes = m.dataset.ausMes; renderCasos(); return; }
   const s = e.target.closest("[data-aus-store]");
-  if (s) { aus.store = aus.store === s.dataset.ausStore ? null : s.dataset.ausStore; renderCasos(); }
+  if (s) { aus.store = aus.store === s.dataset.ausStore ? null : s.dataset.ausStore; renderCasos(); return; }
+  const rt = e.target.closest("[data-rep-tab]");
+  if (rt) { rep.tab = rt.dataset.repTab; renderRep(); return; }
+  const rs = e.target.closest("[data-rep-store]");
+  if (rs) { rep.store = rep.store === rs.dataset.repStore ? null : rs.dataset.repStore; renderRep(); }
 });
+
+// ---------- Reportes (horas extras y faltantes de caja) ----------
+const rep = { tab: "he", store: null };
+const MES_KEYS = ["ago", "sep", "oct", "nov"];
+const fmtMoney = (n) => "$" + Math.round(n).toLocaleString("es-AR");
+// Resuelve el nombre de tienda que viene en el reporte contra las tiendas del sitio.
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+function repStoreName(nombre) {
+  const id = storeIdPorNombre(nombre);
+  const hit = id && (state.data.stores || []).find((s) => s.id === id);
+  return hit ? hit.name : String(nombre ?? "");
+}
+
+function renderRep() {
+  const root = $("#rep");
+  if (!root) return;
+  const H = state.data.horasExtras, F = state.data.faltantes;
+  const nav = `
+    <div class="pills aus-filter" role="group" aria-label="Reporte">
+      <button class="pill ${rep.tab === "he" ? "active" : ""}" data-rep-tab="he">Horas extras</button>
+      <button class="pill ${rep.tab === "caja" ? "active" : ""}" data-rep-tab="caja">Faltantes de caja</button>
+    </div>`;
+  root.innerHTML = rep.tab === "caja" ? repCaja(F, nav) : repHoras(H, nav);
+}
+
+function repHoras(H, nav) {
+  const head = `<div class="aus-head"><div><h2 class="store-title">Reportes · Horas extras</h2>
+      <p class="hint">Horas extras al 50% y al 100% informadas a Nómina. Las del 100% son las de sábado después de las 13, domingo y feriado. Las horas nocturnas van aparte: no son horas extras.</p></div>${nav}</div>`;
+  if (!H || !H.tiendas?.length) return head + `<p class="muted">Todavía no hay datos de horas extras cargados.</p>`;
+
+  const meses = H.meses || [];
+  const tiendas = H.tiendas.slice().sort((a, b) => b.tot - a.tot);
+  const total = tiendas.reduce((n, t) => n + t.tot, 0);
+  const maxT = Math.max(...tiendas.map((t) => t.tot), 0.0001);
+  const top = tiendas[0];
+  const personas = (H.personas || []).slice().sort((a, b) => b.tot - a.tot || a.nombre.localeCompare(b.nombre));
+  const rank = rep.store ? personas.filter((p) => norm(p.tienda) === norm(rep.store)) : personas;
+  const noct = tiendas.reduce((n, t) => n + (t.noc || 0), 0);
+  const h100 = tiendas.reduce((n, t) => n + (t.h100 || 0), 0);
+  const perMonth = meses.map((m) => ({ ...m, h: tiendas.reduce((n, t) => n + (t[m.key] || 0), 0) }));
+  const maxM = Math.max(...perMonth.map((m) => m.h), 1);
+
+  return head + `
+    <div class="aus-kpis">
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtN(total)}</b><span>Horas extras · ${esc(H.periodo || "")}</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtN(h100)}</b><span>De esas, al 100% (sábado tarde, domingo y feriado)</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${top ? esc(repStoreName(top.tienda)) : "–"}</b><span>${top && total ? `Concentra el ${fmtPct(top.tot / total)} de las horas del área` : "Sin horas extras"}</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtN(noct)}</b><span>Horas nocturnas (no son horas extras)</span></div>
+    </div>
+
+    <div class="aus-grid">
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Participación de cada tienda en las horas extras</h3>
+          <span class="muted small">% del total del área · tocá una tienda para filtrar el ranking</span>
+        </header>
+        <div class="hbars" role="list">
+          ${tiendas.map((t) => { const nm = repStoreName(t.tienda); return `
+            <button class="hbar ${norm(rep.store) === norm(t.tienda) ? "sel" : ""} ${rep.store && norm(rep.store) !== norm(t.tienda) ? "dim" : ""}" data-rep-store="${esc(t.tienda)}" role="listitem"
+              data-tip="${esc(nm)}|${fmtN(t.tot)} h · ${total ? fmtPct(t.tot / total) : "–"} del área|${fmtN(t.h50 || 0)} h al 50% y ${fmtN(t.h100 || 0)} h al 100%|${t.dot ? `${fmtN(t.tot / t.dot)} h por cabeza (dotación ${t.dot})` : "Sin dotación cargada"}">
+              <span class="hb-name">${esc(nm)}</span>
+              <span class="hb-track"><span class="hb-fill" style="width:${t.tot ? Math.max((t.tot / maxT) * 100, 1.5) : 0}%"></span></span>
+              <span class="hb-val"><b>${total ? fmtPct(t.tot / total) : "–"}</b> · ${fmtN(t.tot)} h</span>
+            </button>`; }).join("")}
+        </div>
+        <details class="aus-table">
+          <summary>Ver como tabla</summary>
+          <table>
+            <thead><tr><th>Tienda</th><th>Dot.</th>${meses.map((m) => `<th class="n">${esc(m.label.slice(0, 3))}</th>`).join("")}<th class="n">50%</th><th class="n">100%</th><th class="n">Total</th><th class="n">Por cabeza</th><th class="n">Nocturnas</th></tr></thead>
+            <tbody>${tiendas.map((t) => `<tr><td>${esc(repStoreName(t.tienda))}</td><td class="n">${t.dot || "–"}</td>${meses.map((m) => `<td class="n ${t[m.key] ? "" : "zero"}">${t[m.key] ? fmtN(t[m.key]) : "–"}</td>`).join("")}<td class="n">${fmtN(t.h50 || 0)}</td><td class="n">${fmtN(t.h100 || 0)}</td><td class="n tot">${fmtN(t.tot)}</td><td class="n">${t.dot ? fmtN(t.tot / t.dot) : "–"}</td><td class="n ${t.noc ? "" : "zero"}">${t.noc ? fmtN(t.noc) : "–"}</td></tr>`).join("")}</tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head"><h3>Horas por mes · Área 3</h3></header>
+        <div class="vbars">
+          ${perMonth.map((m) => `
+            <div class="vbar" data-tip="${esc(m.label)} 2026|${fmtN(m.h)} horas extras">
+              <span class="vb-val">${fmtN(m.h)}</span>
+              <span class="vb-col"><span class="vb-fill" style="height:${(m.h / maxM) * 100}%"></span></span>
+              <span class="vb-lab">${esc(m.label.slice(0, 3))}</span>
+            </div>`).join("")}
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h3>Ranking de colaboradores${rep.store ? ` · ${esc(repStoreName(rep.store))}` : ""}</h3>
+        ${rep.store ? `<button class="btn ghost small" data-rep-store="${esc(rep.store)}">Ver todas las tiendas ✕</button>` : `<span class="muted small">${personas.length} colaboradores con al menos una hora extra</span>`}
+      </header>
+      <div class="table-wrap">
+        <table class="rank">
+          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th><th class="n">50%</th><th class="n">100%</th><th class="n">Total horas</th><th>Por mes</th></tr></thead>
+          <tbody>
+            ${rank.map((p, i) => `
+              <tr class="${i < 5 ? "hot" : ""}">
+                <td class="pos">${i + 1}</td>
+                <td><b>${esc(p.nombre)}</b></td>
+                <td>${esc(repStoreName(p.tienda))}</td>
+                <td class="n ${p.h50 ? "" : "zero"}">${p.h50 ? fmtN(p.h50) : "–"}</td>
+                <td class="n ${p.h100 ? "" : "zero"}">${p.h100 ? fmtN(p.h100) : "–"}</td>
+                <td class="n tot">${fmtN(p.tot)}</td>
+                <td><span class="months">${meses.map((m) => `<span class="mchip ${p[m.key] ? "on" : ""}" title="${esc(m.label)}: ${fmtN(p[m.key] || 0)} h">${esc(m.label.slice(0, 3))}${p[m.key] ? ` ${fmtN(p[m.key])}` : ""}</span>`).join("")}</span></td>
+              </tr>`).join("") || `<tr><td colspan="7" class="muted">Sin horas extras en el período.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small aus-foot">${esc(H.nota || "")} Actualizado: ${esc(H.actualizado ? fmtShort(H.actualizado) : "–")}.</p>
+    </section>`;
+}
+
+function repCaja(F, nav) {
+  const head = `<div class="aus-head"><div><h2 class="store-title">Reportes · Faltantes de caja</h2>
+      <p class="hint">Importes de faltante de cajero informados en la planilla de novedades.</p></div>${nav}</div>`;
+  if (!F || !F.registros?.length) return head + `<p class="muted">Todavía no hay faltantes de caja cargados.</p>`;
+
+  const regs = F.registros.slice().sort((a, b) => b.monto - a.monto);
+  const total = regs.reduce((n, r) => n + r.monto, 0);
+  const byStore = new Map();
+  for (const r of regs) {
+    const s = byStore.get(r.tienda) || { tienda: r.tienda, monto: 0, casos: 0 };
+    s.monto += r.monto; s.casos++;
+    byStore.set(r.tienda, s);
+  }
+  const stores = [...byStore.values()].sort((a, b) => b.monto - a.monto);
+  const maxS = Math.max(...stores.map((s) => s.monto), 1);
+
+  return head + `
+    <div class="aus-kpis">
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtMoney(total)}</b><span>Total informado · ${esc(F.periodo || "")}</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${regs.length}</b><span>Casos informados</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${stores.length}</b><span>Tiendas alcanzadas</span></div>
+      <div class="kpi" style="--c:var(--accent)"><b>${fmtMoney(total / regs.length)}</b><span>Faltante promedio por caso</span></div>
+    </div>
+
+    <section class="panel rep-aviso">
+      <h3>Antes de descontar cualquiera de estos importes</h3>
+      <p>Los arts. 131 a 133 de la LCT prohíben retener o compensar del sueldo sin <b>conformidad escrita del colaborador</b>, y ponen un tope del <b>20% de la remuneración en efectivo</b>. Un faltante descontado sin conformidad firmada es un descuento ilegítimo, por más que el faltante sea real.</p>
+      <p>Lo que conviene revisar por tienda: que exista el arqueo firmado, que exista la conformidad del cajero, y que el descuento del recibo no supere el tope. Donde el mismo nombre se repite mes a mes, el tema ya no es el descuento sino el procedimiento de caja.</p>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head"><h3>Por tienda</h3><span class="muted small">Importe informado en el mes</span></header>
+      <div class="hbars" role="list">
+        ${stores.map((s) => { const nm = repStoreName(s.tienda); return `
+          <div class="hbar" role="listitem" data-tip="${esc(nm)}|${fmtMoney(s.monto)} en ${s.casos} caso${s.casos === 1 ? "" : "s"}|${fmtPct(s.monto / total)} del total del área">
+            <span class="hb-name">${esc(nm)}</span>
+            <span class="hb-track"><span class="hb-fill" style="width:${Math.max((s.monto / maxS) * 100, 1.5)}%"></span></span>
+            <span class="hb-val"><b>${fmtMoney(s.monto)}</b> · ${s.casos}</span>
+          </div>`; }).join("")}
+      </div>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head"><h3>Detalle por colaborador</h3><span class="muted small">De mayor a menor</span></header>
+      <div class="table-wrap">
+        <table class="rank">
+          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th><th class="n">Importe</th></tr></thead>
+          <tbody>${regs.map((r, i) => `<tr class="${i < 5 ? "hot" : ""}"><td class="pos">${i + 1}</td><td><b>${esc(r.nombre)}</b></td><td>${esc(repStoreName(r.tienda))}</td><td class="n tot">${fmtMoney(r.monto)}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+      <p class="muted small aus-foot">${esc(F.nota || "")} Actualizado: ${esc(F.actualizado ? fmtShort(F.actualizado) : "–")}.</p>
+    </section>`;
+}
 
 // ---------- Mis notas (privadas, con clave propia) ----------
 const NOTES_PATH = "data/notas.enc.json";

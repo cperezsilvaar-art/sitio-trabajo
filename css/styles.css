@@ -269,6 +269,7 @@ legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
 .hbar { display: grid; grid-template-columns: 150px 1fr 120px; align-items: center; gap: 10px; background: none; border: 0; border-radius: 6px; padding: 5px 6px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .hbar:hover, .hbar.sel { background: var(--accent-soft); }
 .hbar.dim { opacity: .45; }
+div.hbar { cursor: default; }
 .hb-name { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-track { height: 14px; display: block; }
 .hb-fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
@@ -483,3 +484,9 @@ table.franjas tr.tot th { color: #111827; }
 .vchip a:hover { text-decoration: underline; }
 .vchip.mov { background: #e2e8f0; color: #334155; padding-right: 8px; }
 .vac-forms.one { grid-template-columns: minmax(0, 360px); }
+
+/* ---------- Reportes ---------- */
+.rep-aviso { border-left: 3px solid var(--warn, #b45309); margin-bottom: 14px; }
+.rep-aviso h3 { font-size: 15px; margin: 0 0 8px; }
+.rep-aviso p { font-size: 13px; line-height: 1.55; margin: 0 0 6px; max-width: 80ch; }
+.rep-aviso p:last-child { margin: 0; }
