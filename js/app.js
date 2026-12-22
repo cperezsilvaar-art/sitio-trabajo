@@ -692,6 +692,61 @@ $("#btn-pw-change").addEventListener("click", async () => {
 });
 // Importar los bloques de reportes desde un JSON, sin tocar el resto de los datos.
 const REP_KEYS = ["ausentismo", "horasExtras", "faltantes"];
+
+// Busca el id de tienda a partir del nombre que trae el archivo. Prueba también
+// lo que está antes y dentro del paréntesis: "25 de Mayo (Nobleza)" tiene que
+// encontrar tanto "25 de Mayo" como "La Nobleza".
+function storeIdPorNombre(nombre) {
+  const txt = String(nombre ?? "");
+  if (!txt.trim()) return null;
+  const st = state.data.stores || [];
+  const exacto = st.find((s) => s.id === txt);
+  if (exacto) return exacto.id;
+  const partes = [txt, txt.replace(/\(.*?\)/g, ""), ...(txt.match(/\(([^)]*)\)/g) || []).map((p) => p.slice(1, -1))]
+    .map(norm).filter(Boolean);
+  for (const p of partes) { const h = st.find((s) => norm(s.name) === p); if (h) return h.id; }
+  for (const p of partes) {
+    const h = st.find((s) => { const n = norm(s.name); return n.includes(p) || p.includes(n); });
+    if (h) return h.id;
+  }
+  return null;
+}
+// Devuelve el nombre tal como ya está escrito en los datos, para que la persona
+// no quede partida en dos filas del ranking por una diferencia de tipeo.
+function nombreExistente(nombre, conocidos) {
+  const n = norm(nombre);
+  if (conocidos.has(n)) return conocidos.get(n);
+  const corto = n.split(" ").slice(0, 3).join("");
+  for (const [k, v] of conocidos) {
+    if (k.replace(/ /g, "").startsWith(corto) || corto.startsWith(k.replace(/ /g, ""))) return v;
+  }
+  return nombre;
+}
+// Mete un mes nuevo de ausentismo en el bloque que ya está, reemplazando ese mes si ya existía.
+function mergeAusentismo(A, nuevo) {
+  const base = A && A.registros ? A : { meses: [], dotacion: {}, registros: [], sinIncorporar: [] };
+  const mes = nuevo.mes;
+  const conocidos = new Map();
+  for (const r of base.registros) if (!conocidos.has(norm(r.nombre))) conocidos.set(norm(r.nombre), r.nombre);
+  const sinTienda = [];
+  const regs = (nuevo.registros || []).map((r) => {
+    const id = storeIdPorNombre(r.tienda);
+    if (!id) sinTienda.push(r.tienda);
+    return { ...r, tienda: id || r.tienda, nombre: nombreExistente(r.nombre, conocidos), mes: mes.key };
+  });
+  const meses = base.meses.some((m) => m.key === mes.key) ? base.meses : [...base.meses, mes].sort((a, b) => a.key.localeCompare(b.key));
+  const dot = {};
+  for (const [nombre, n] of Object.entries(nuevo.dotacion || {})) {
+    const id = storeIdPorNombre(nombre);
+    if (id) dot[id] = n; else sinTienda.push(nombre);
+  }
+  return {
+    datos: { ...base, meses, registros: [...base.registros.filter((r) => r.mes !== mes.key), ...regs],
+             dotacion: { ...base.dotacion, [mes.key]: dot }, actualizado: nuevo.actualizado || base.actualizado },
+    sinTienda: [...new Set(sinTienda)],
+  };
+}
+
 $("#import-file").addEventListener("change", async (e) => {
   const msg = $("#import-msg");
   const file = e.target.files?.[0];
@@ -701,14 +756,28 @@ $("#import-file").addEventListener("change", async (e) => {
     const raw = JSON.parse(await file.text());
     const src = raw && typeof raw === "object" ? (raw.data && typeof raw.data === "object" ? raw.data : raw) : null;
     if (!src) throw new Error("El archivo no tiene un objeto JSON.");
-    const traidos = REP_KEYS.filter((k) => src[k] && typeof src[k] === "object");
-    if (!traidos.length) throw new Error(`No trae ninguno de los bloques de reportes (${REP_KEYS.join(", ")}).`);
-    for (const k of traidos) state.data[k] = src[k];
+    const hechos = [];
+    let avisos = [];
+
+    if (src.ausentismoMes && src.ausentismoMes.mes) {
+      const { datos, sinTienda } = mergeAusentismo(state.data.ausentismo, src.ausentismoMes);
+      state.data.ausentismo = datos;
+      hechos.push(`ausentismo de ${src.ausentismoMes.mes.label}`);
+      if (sinTienda.length) avisos.push(`no encontré estas tiendas en el sitio: ${sinTienda.join(", ")}`);
+    }
+    for (const k of REP_KEYS) {
+      if (src[k] && typeof src[k] === "object") {
+        state.data[k] = src[k];
+        hechos.push({ ausentismo: "ausentismo (bloque completo)", horasExtras: "horas extras", faltantes: "faltantes de caja" }[k]);
+      }
+    }
+    if (!hechos.length) throw new Error("No trae ningún bloque de reportes que pueda cargar.");
+
     markDirty();
     renderCasos();
     renderRep();
-    const nombres = { ausentismo: "ausentismo", horasExtras: "horas extras", faltantes: "faltantes de caja" };
-    msg.textContent = `Cargado: ${traidos.map((k) => nombres[k]).join(", ")}. Ahora tocá «Publicar cambios» para que lo vea el gerente.`;
+    msg.textContent = `Cargado: ${hechos.join(", ")}. Ahora tocá «Publicar cambios» para que lo vea el gerente.`
+      + (avisos.length ? ` Aviso: ${avisos.join("; ")}.` : "");
   } catch (err) {
     msg.textContent = "No se pudo importar: " + err.message;
   } finally {
@@ -915,9 +984,8 @@ const fmtMoney = (n) => "$" + Math.round(n).toLocaleString("es-AR");
 // Resuelve el nombre de tienda que viene en el reporte contra las tiendas del sitio.
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 function repStoreName(nombre) {
-  const n = norm(nombre);
-  const hit = (state.data.stores || []).find((s) => norm(s.name) === n)
-    || (state.data.stores || []).find((s) => norm(s.name).includes(n) || n.includes(norm(s.name)));
+  const id = storeIdPorNombre(nombre);
+  const hit = id && (state.data.stores || []).find((s) => s.id === id);
   return hit ? hit.name : String(nombre ?? "");
 }
 
