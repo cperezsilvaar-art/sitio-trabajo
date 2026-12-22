@@ -223,7 +223,6 @@ function renderAll() {
   $("#editor-badge").hidden = !isEditor();
   $("#btn-new-minute").hidden = !isEditor();
   $("#pw-change").hidden = !isEditor();
-  $("#import-block").hidden = !isEditor();
   renderDirty();
   renderStores();
   renderChart();
@@ -776,12 +775,36 @@ $("#import-file").addEventListener("change", async (e) => {
     markDirty();
     renderCasos();
     renderRep();
-    msg.textContent = `Cargado: ${hechos.join(", ")}. Ahora tocá «Publicar cambios» para que lo vea el gerente.`
+    $("#sin-token-ayuda").hidden = isEditor();
+    msg.textContent = `Cargado: ${hechos.join(", ")}. `
+      + (isEditor() ? "Ahora tocá «Publicar cambios» para que lo vea el gerente." : "Ya se ve en las pestañas de este navegador.")
       + (avisos.length ? ` Aviso: ${avisos.join("; ")}.` : "");
   } catch (err) {
     msg.textContent = "No se pudo importar: " + err.message;
   } finally {
     e.target.value = "";
+  }
+});
+
+// Baja el archivo cifrado listo para subir a GitHub, para cuando este navegador
+// no tiene token y no puede publicar solo.
+$("#btn-export-enc").addEventListener("click", async () => {
+  const msg = $("#import-msg");
+  const btn = $("#btn-export-enc");
+  btn.disabled = true;
+  msg.textContent = "Cifrando…";
+  try {
+    if (!state.password) throw new Error("No hay contraseña cargada en esta sesión.");
+    const payload = await encryptData(state.data, state.password);
+    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "data.enc.json" });
+    a.click();
+    URL.revokeObjectURL(a.href);
+    msg.textContent = "Listo: se bajó data.enc.json. Pasáselo a quien publica el sitio para que lo suba a data/data.enc.json.";
+  } catch (err) {
+    msg.textContent = "No se pudo cifrar: " + err.message;
+  } finally {
+    btn.disabled = false;
   }
 });
 $("#btn-backup").addEventListener("click", () => {
