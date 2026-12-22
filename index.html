@@ -205,12 +205,16 @@
         <hr>
       </div>
       <button type="button" id="btn-backup" class="btn small">Descargar respaldo (JSON)</button>
-      <div id="import-block" hidden>
+      <div id="import-block">
         <hr>
         <label for="import-file">Importar reporte (JSON)</label>
-        <p class="muted small">Carga solo los bloques de reportes: ausentismo, horas extras y faltantes de caja. No toca el organigrama, las minutas ni las vacaciones. Después hay que tocar «Publicar cambios».</p>
+        <p class="muted small">Carga solo los bloques de reportes: ausentismo, horas extras y faltantes de caja. No toca el organigrama, las minutas ni las vacaciones.</p>
         <input id="import-file" type="file" accept="application/json,.json">
         <p id="import-msg" class="muted small"></p>
+        <div id="sin-token-ayuda" hidden>
+          <p class="muted small">Este navegador no está en modo editor, así que desde acá no se puede publicar. Bajá el archivo cifrado y pasáselo a quien publique el sitio: se sube tal cual a <code>data/data.enc.json</code>. Va cifrado con la contraseña del sitio, así que se puede mandar por mail sin problema.</p>
+          <button type="button" id="btn-export-enc" class="btn small">Descargar archivo cifrado para publicar</button>
+        </div>
       </div>
       <p id="settings-msg" class="muted small"></p>
       <div class="row end"><button class="btn ghost small" value="close">Cerrar</button></div>
