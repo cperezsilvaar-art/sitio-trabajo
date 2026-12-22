@@ -822,6 +822,26 @@ const AUS_TYPES = [
   { key: "inj", label: "Injustificada" },
 ];
 const aus = { mes: "all", store: null };
+// Vencimiento del último certificado presentado, por colaborador.
+const certDe = (nombre) => state.data.ausentismo?.certificados?.[nombre] || "";
+function guardarCert(nombre, iso) {
+  const A = state.data.ausentismo;
+  if (!A) return;
+  A.certificados = A.certificados || {};
+  if (iso) A.certificados[nombre] = iso; else delete A.certificados[nombre];
+  markDirty();
+  renderCasos();
+}
+// Cuántos días faltan para la fecha (negativo si ya pasó).
+const diasPara = (iso) => Math.round((parseDate(iso) - parseDate(toISO(new Date()))) / 86400000);
+function certEstado(iso) {
+  if (!iso) return { clase: "cert-sin", texto: "Sin cargar", orden: 9 };
+  const d = diasPara(iso);
+  if (d < 0) return { clase: "cert-venc", texto: `Venció el ${fmtShort(iso)}`, orden: 0, dias: d };
+  if (d === 0) return { clase: "cert-venc", texto: `Vence hoy`, orden: 1, dias: d };
+  if (d <= 7) return { clase: "cert-pronto", texto: `Vence en ${d} día${d === 1 ? "" : "s"}`, orden: 2, dias: d };
+  return { clase: "cert-ok", texto: `Hasta el ${fmtShort(iso)}`, orden: 3, dias: d };
+}
 const sinInc = (nombre) => (state.data.ausentismo?.sinIncorporar || []).includes(nombre);
 const ausDays = (r) => AUS_TYPES.reduce((n, t) => n + (Number(r[t.key]) || 0), 0);
 const fmtN = (n) => (Math.round(n * 10) / 10).toLocaleString("es-AR");
@@ -945,6 +965,8 @@ function renderCasos() {
       </section>
     </div>
 
+    ${bloqueCertificados(rankShown)}
+
     <section class="panel">
       <header class="panel-head">
         <h3>Ranking de colaboradores${aus.store ? ` · ${esc(storeName(aus.store))}` : ""}</h3>
@@ -952,7 +974,7 @@ function renderCasos() {
       </header>
       <div class="table-wrap">
         <table class="rank">
-          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th><th>Estado</th>${AUS_TYPES.map((t) => `<th class="n">${t.label}</th>`).join("")}<th class="n">Total días</th><th>Por mes</th></tr></thead>
+          <thead><tr><th>#</th><th>Colaborador</th><th>Tienda</th><th>Estado</th>${AUS_TYPES.map((t) => `<th class="n">${t.label}</th>`).join("")}<th class="n">Total días</th><th>Certificado hasta</th><th>Por mes</th></tr></thead>
           <tbody>
             ${rankShown.map((p) => `
               <tr class="${p.pos <= 5 ? "hot" : ""} ${sinInc(p.nombre) ? "out" : ""}">
@@ -962,14 +984,59 @@ function renderCasos() {
                 <td>${sinInc(p.nombre) ? `<span class="st-out">Sin incorporarse aún</span>` : `<span class="st-ok">Activo</span>`}</td>
                 ${AUS_TYPES.map((t) => `<td class="n ${p[t.key] ? "" : "zero"}">${p[t.key] ? fmtN(p[t.key]) : "–"}</td>`).join("")}
                 <td class="n tot">${fmtN(p.total)}</td>
+                <td class="cert-cell">${celdaCert(p.nombre)}</td>
                 <td><span class="months">${A.meses.map((m) => `<span class="mchip ${p.meses[m.key] ? "on" : ""}" title="${esc(m.label)}: ${fmtN(p.meses[m.key] || 0)} días">${esc(m.label.slice(0, 3))}${p.meses[m.key] ? ` ${fmtN(p.meses[m.key])}` : ""}</span>`).join("")}</span></td>
-              </tr>`).join("") || `<tr><td colspan="10" class="muted">Sin ausencias en el período.</td></tr>`}
+              </tr>`).join("") || `<tr><td colspan="11" class="muted">Sin ausencias en el período.</td></tr>`}
           </tbody>
         </table>
       </div>
       <p class="muted small aus-foot">Fuente: novedades mensuales de RRHH (agosto a noviembre 2026). Solo colaboradores de la nómina actual (sin bajas). Tasa = días de ausencia ÷ (dotación del mes × días corridos). Actualizado: ${esc(fmtShort(A.actualizado))}.</p>
     </section>`;
 }
+
+// Celda del vencimiento del certificado. En modo editor se edita ahí mismo.
+function celdaCert(nombre) {
+  const iso = certDe(nombre);
+  const e = certEstado(iso);
+  const chip = `<span class="cert ${e.clase}">${esc(e.texto)}</span>`;
+  if (!isEditor()) return iso || e.clase === "cert-sin" ? chip : chip;
+  return `${chip}<input type="date" class="cert-input" value="${esc(iso)}" data-cert="${esc(nombre)}" aria-label="Vencimiento del certificado de ${esc(nombre)}">`;
+}
+
+// Aviso con los certificados vencidos o por vencer en los próximos 7 días.
+function bloqueCertificados(rankShown) {
+  const pend = rankShown
+    .map((p) => ({ ...p, iso: certDe(p.nombre), e: certEstado(certDe(p.nombre)) }))
+    .filter((p) => p.iso && p.e.orden <= 2)
+    .sort((a, b) => a.e.dias - b.e.dias);
+  const cargados = rankShown.filter((p) => certDe(p.nombre)).length;
+  if (!cargados) {
+    return `<section class="panel cert-panel">
+      <header class="panel-head"><h3>Vencimiento de certificados</h3></header>
+      <p class="muted small">Todavía no hay vencimientos cargados.${isEditor() ? " Cargalos en la columna «Certificado hasta» del ranking: sirve para saber qué día tiene que presentar el certificado nuevo cada uno." : ""}</p>
+    </section>`;
+  }
+  if (!pend.length) {
+    return `<section class="panel cert-panel">
+      <header class="panel-head"><h3>Vencimiento de certificados</h3><span class="muted small">${cargados} cargado${cargados === 1 ? "" : "s"}</span></header>
+      <p class="muted small">Ninguno vence en los próximos 7 días.</p>
+    </section>`;
+  }
+  return `<section class="panel cert-panel aviso">
+    <header class="panel-head">
+      <h3>Certificados a presentar</h3>
+      <span class="muted small">Vencidos o por vencer en los próximos 7 días</span>
+    </header>
+    <ul class="cert-list">
+      ${pend.map((p) => `<li><b>${esc(p.nombre)}</b> <span class="muted">${esc(storeName(p.tienda))}</span> <span class="cert ${p.e.clase}">${esc(p.e.texto)}</span></li>`).join("")}
+    </ul>
+  </section>`;
+}
+
+document.addEventListener("change", (e) => {
+  const el = e.target.closest?.("[data-cert]");
+  if (el) guardarCert(el.dataset.cert, el.value);
+});
 
 // Tooltip de los gráficos
 const tipEl = document.createElement("div");
