@@ -235,16 +235,37 @@ function renderAll() {
 }
 
 // ---------- Organigrama ----------
+// Head count autorizado por tienda, cargado con la nómina.
+const autorizadoDe = (id) => state.data.autorizado?.[id];
+const dotacionDe = (id) => state.data.people.filter((p) => p.store === id && !p.baja && !p.vacante).length;
+
 function renderStores() {
-  const { stores, people } = state.data;
+  const { stores } = state.data;
   if (!stores.find((s) => s.id === state.store)) state.store = stores[0]?.id;
-  const count = (id) => people.filter((p) => p.store === id).length;
+  const marca = (id) => {
+    const a = autorizadoDe(id);
+    if (a == null) return "";
+    const d = dotacionDe(id) - a;
+    return d > 0 ? " over" : (d < 0 ? " under" : " ok");
+  };
   $("#store-pills").innerHTML = stores
-    .map((s) => `<button class="pill ${s.id === state.store ? "active" : ""}" data-store="${esc(s.id)}">${esc(s.name)} <span>${count(s.id)}</span></button>`)
+    .map((s) => `<button class="pill${s.id === state.store ? " active" : ""}${marca(s.id)}" data-store="${esc(s.id)}">${esc(s.name)} <span>${dotacionDe(s.id)}</span></button>`)
     .join("");
   $("#store-select").innerHTML = stores
-    .map((s) => `<option value="${esc(s.id)}" ${s.id === state.store ? "selected" : ""}>${esc(s.name)} (${count(s.id)})</option>`)
+    .map((s) => `<option value="${esc(s.id)}" ${s.id === state.store ? "selected" : ""}>${esc(s.name)} (${dotacionDe(s.id)})</option>`)
     .join("");
+}
+
+// Línea de eficiencia: dotación real contra head count autorizado.
+function lineaEficiencia(id) {
+  const a = autorizadoDe(id);
+  const d = dotacionDe(id);
+  if (a == null) return `<span class="ef ef-sin">${d} ${d === 1 ? "persona" : "personas"} · sin head count autorizado cargado</span>`;
+  const dif = d - a;
+  const cls = dif > 0 ? "ef-over" : (dif < 0 ? "ef-under" : "ef-ok");
+  const txt = dif === 0 ? "justo en el autorizado"
+    : (dif > 0 ? `${dif} por encima del autorizado` : `${-dif} por debajo del autorizado`);
+  return `<span class="ef ${cls}"><b>${d}</b> de ${a} autorizadas · ${txt}</span>`;
 }
 
 function setStore(id) {
@@ -286,7 +307,8 @@ function card(p, guest = false) {
   if (p.ingreso) facts.push(`<span><i>Ingreso</i> ${esc(fmtShort(p.ingreso))}</span>`);
   if (tenure(p)) facts.push(`<span><i>Antig.</i> ${esc(tenure(p))}</span>`);
   if (age(p) !== null) facts.push(`<span><i>Edad</i> ${age(p)} años</span>`);
-  return `<div class="card role-${p.role} ${p.vacante ? "is-vacant" : ""} ${guest ? "is-guest" : ""}" draggable="${!guest}" data-id="${esc(p.id)}" tabindex="0">
+  if (p.baja) tags.push(`<span class="tag tag-baja">No figura en la nómina de activos</span>`);
+  return `<div class="card role-${p.role} ${p.vacante ? "is-vacant" : ""} ${p.baja ? "is-baja" : ""} ${guest ? "is-guest" : ""}" draggable="${!guest}" data-id="${esc(p.id)}" tabindex="0">
     <div class="card-role">${esc(roleLabel(p))}</div>
     <div class="card-name">${p.vacante ? "Vacante" : esc(p.name)}</div>
     ${tags.length ? `<div class="card-tags">${tags.join("")}</div>` : ""}
@@ -306,7 +328,9 @@ function zone(role, people, extraClass = "") {
 
 function renderChart() {
   const store = state.data.stores.find((s) => s.id === state.store);
-  $("#store-title").textContent = store ? store.name : "";
+  $("#store-title").innerHTML = store
+    ? `${esc(store.name)} ${lineaEficiencia(store.id)}`
+    : "";
   const people = state.data.people.filter((p) => p.store === state.store);
   const has = (r) => people.some((p) => p.role === r);
   const guests = state.data.people
@@ -392,10 +416,18 @@ function openCardMenu(cardEl) {
       ${p.empresa ? `<dt>Empresa</dt><dd>${esc(p.empresa)}</dd>` : ""}
       ${p.ubicacion ? `<dt>Trabaja físicamente en</dt><dd>${esc(storeName(p.ubicacion))}</dd>` : ""}
       ${p.trabajaEn && !isFloatStore(p.trabajaEn) ? `<dt>Imputado/a en</dt><dd>${esc(storeName(p.store))}</dd><dt>Trabaja en</dt><dd>${esc(storeName(p.trabajaEn))}</dd>` : ""}
+      ${p.categoria ? `<dt>Categoría de convenio</dt><dd>${esc(p.categoria)}</dd>` : ""}
+      ${p.razonSocial ? `<dt>Razón social</dt><dd>${esc(p.razonSocial)}</dd>` : ""}
+      ${p.modalidad ? `<dt>Modalidad</dt><dd>${esc(p.modalidad)}</dd>` : ""}
       ${p.legajo ? `<dt>Legajo</dt><dd>${esc(p.legajo)}</dd>` : ""}
+      ${p.cuil ? `<dt>CUIL</dt><dd class="pm-mono">${esc(p.cuil)}</dd>` : ""}
+      ${p.dni ? `<dt>DNI</dt><dd class="pm-mono">${esc(p.dni)}</dd>` : ""}
       <dt>Fecha de ingreso</dt><dd>${p.ingreso ? esc(fmtShort(p.ingreso)) : "—"}</dd>
       <dt>Antigüedad</dt><dd>${esc(tenure(p) || "—")}</dd>
+      ${p.ingresoFTD && p.ingresoFTD !== p.ingreso ? `<dt>Ingreso a Farmatodo</dt><dd>${esc(fmtShort(p.ingresoFTD))}</dd>` : ""}
       <dt>Edad</dt><dd>${age(p) !== null ? age(p) + " años" : "—"}</dd>
+      ${p.mail ? `<dt>Mail corporativo</dt><dd class="pm-mail">${esc(p.mail)}</dd>` : ""}
+      ${p.baja ? `<dt>Atención</dt><dd class="pm-alerta">No figura en la última nómina de activos importada. Verificar si es una baja o una cesión.</dd>` : ""}
     </dl>
     <div class="pm-label">Cambiar puesto</div>
     <div class="pm-roles">${ROLE_ORDER.filter((r) => r !== "NA" && (r !== "OTRO" || p.role === "OTRO"))
@@ -746,6 +778,82 @@ function mergeAusentismo(A, nuevo) {
   };
 }
 
+// Integra una nómina de activos al organigrama. Actualiza los datos de cada
+// persona y respeta lo que el coordinador acomodó a mano: el puesto, las notas
+// y las tiendas donde cada uno trabaja físicamente.
+const CAMPOS_NOMINA = ["cuil", "dni", "legajo", "cargo", "categoria", "razonSocial", "modalidad", "ingreso", "ingresoFTD", "nac", "mail"];
+// Como norm() borra los espacios, los nombres necesitan el suyo, que los conserva.
+const normNom = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function mergeNomina(nueva) {
+  const gente = state.data.people || [];
+  const porCuil = new Map(), porNombre = new Map(), porApellido = new Map();
+  for (const p of gente) {
+    if (p.cuil) porCuil.set(String(p.cuil), p);
+    const k = normNom(p.name);
+    if (k && !porNombre.has(k)) porNombre.set(k, p);
+    const ap = k.split(" ")[0];
+    if (ap) { if (!porApellido.has(ap)) porApellido.set(ap, []); porApellido.get(ap).push(p); }
+  }
+  // La nómina de activos trae a veces un solo apellido y un solo nombre
+  // ("Carpio Diana") donde el organigrama tiene el nombre completo
+  // ("Carpio Fernandez Diana Carolina"). Así que se busca por apellido más
+  // algún nombre en común, y si hay más de un candidato no se arriesga.
+  function porPartes(nombre) {
+    const t = normNom(nombre).split(" ").filter(Boolean);
+    if (t.length < 2) return null;
+    const cand = (porApellido.get(t[0]) || []).filter((p) => {
+      const u = new Set(normNom(p.name).split(" ").slice(1));
+      return t.slice(1).some((x) => u.has(x));
+    });
+    return cand.length === 1 ? cand[0] : null;
+  }
+
+  const vistos = new Set(), sinTienda = [];
+  let nuevos = 0, actualizados = 0, movidos = 0, cambioPuesto = [];
+
+  for (const n of nueva.personas || []) {
+    const id = storeIdPorNombre(n.tienda);
+    if (!id) { sinTienda.push(n.tienda); continue; }
+    let p = (n.cuil && porCuil.get(String(n.cuil))) || porNombre.get(normNom(n.nombre)) || porPartes(n.nombre);
+    if (p && vistos.has(p.id)) p = null;
+    if (!p) {
+      p = { id: uid("p"), name: n.nombre, store: id, role: n.role || "NA" };
+      gente.push(p); nuevos++;
+    } else {
+      actualizados++;
+      if (p.store !== id) { p.store = id; movidos++; }
+      // El puesto solo se mueve si en la nómina cambió el cargo.
+      if (n.cargo && p.cargo && normNom(p.cargo) !== normNom(n.cargo) && n.role && n.role !== p.role) {
+        cambioPuesto.push(`${p.name}: ${p.cargo} → ${n.cargo}`);
+        p.role = n.role;
+      } else if (!p.cargo && n.role && p.role === "NA") p.role = n.role;
+    }
+    for (const c of CAMPOS_NOMINA) if (n[c]) p[c] = n[c];
+    if (p.trabajaEn === p.store) delete p.trabajaEn;
+    delete p.baja;
+    vistos.add(p.id);
+  }
+
+  // Quien ya estaba y no vino en la nómina queda marcado, no se borra.
+  let bajas = 0;
+  for (const p of gente) {
+    if (vistos.has(p.id) || p.vacante) continue;
+    if (!p.baja) { p.baja = true; bajas++; }
+  }
+
+  // Head count autorizado por tienda.
+  if (nueva.autorizado) {
+    state.data.autorizado = state.data.autorizado || {};
+    for (const [nombre, n] of Object.entries(nueva.autorizado)) {
+      const id = storeIdPorNombre(nombre);
+      if (id) state.data.autorizado[id] = n; else sinTienda.push(nombre);
+    }
+  }
+  state.data.people = gente;
+  return { nuevos, actualizados, movidos, bajas, cambioPuesto, sinTienda: [...new Set(sinTienda)] };
+}
+
 $("#import-file").addEventListener("change", async (e) => {
   const msg = $("#import-msg");
   const file = e.target.files?.[0];
@@ -763,6 +871,13 @@ $("#import-file").addEventListener("change", async (e) => {
       state.data.ausentismo = datos;
       hechos.push(`ausentismo de ${src.ausentismoMes.mes.label}`);
       if (sinTienda.length) avisos.push(`no encontré estas tiendas en el sitio: ${sinTienda.join(", ")}`);
+    }
+    if (src.nomina && Array.isArray(src.nomina.personas)) {
+      const r = mergeNomina(src.nomina);
+      hechos.push(`organigrama (${r.nuevos} altas, ${r.actualizados} actualizados${r.movidos ? `, ${r.movidos} cambiaron de tienda` : ""}${r.bajas ? `, ${r.bajas} marcados como fuera de nómina` : ""})`);
+      if (r.cambioPuesto.length) avisos.push(`cambió el cargo de ${r.cambioPuesto.length}: ${r.cambioPuesto.slice(0, 4).join(" · ")}${r.cambioPuesto.length > 4 ? "…" : ""}`);
+      if (r.sinTienda.length) avisos.push(`no encontré estas tiendas en el sitio: ${r.sinTienda.join(", ")}`);
+      renderStores(); renderChart();
     }
     for (const k of REP_KEYS) {
       if (src[k] && typeof src[k] === "object") {
